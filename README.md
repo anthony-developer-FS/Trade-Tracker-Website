@@ -18,9 +18,9 @@ app/
   add-trade.html              Manual trade entry
 assets/
   css/
-    themes/                   Design tokens only (colors, fonts, radii, spacing)
-      daylight.css            Active theme, with night mode colors
-      terminal.css …          Alternate looks from the mockups
+    themes/                   Design tokens (colors, fonts, radii, spacing) and theme styling
+      popmarket.css           Active theme (Pop Market): tokens, night mode colors, look and feel
+      terminal.css …          Older alternate looks from the mockups (not used)
     base.css                  Reset, element defaults, layout primitives, utilities
     components/               Reusable UI: buttons, forms, cards, navigation, layout, tabs, table
     main.css                  Imports base + all components

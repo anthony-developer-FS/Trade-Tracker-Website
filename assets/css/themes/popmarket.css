@@ -1,10 +1,12 @@
 /* =============================================================================
-   Design 3: Pop Market (light-native, bold poster look)
+   Pop Market (the site theme)
    -----------------------------------------------------------------------------
    Mint paper, ink-black outlines, hard offset shadows and loud color blocks in
    cobalt, tangerine and lemon. Wide display type, left-aligned oversized hero,
    halftone dots. Night mode keeps the outlines and swaps to an ink-black sheet.
-   Fonts are self-hosted from assets/fonts (no request to Google).
+   Defines the design tokens plus component and page styling. Fonts are self-hosted
+   from assets/fonts (no request to Google). Selectors start with html:root so they
+   win over the component and page files that load after this one.
    ============================================================================= */
 
 @font-face { font-family: "Unbounded"; src: url("../../fonts/unbounded-latin-wght-normal.woff2") format("woff2"); font-weight: 200 900; font-display: swap; }

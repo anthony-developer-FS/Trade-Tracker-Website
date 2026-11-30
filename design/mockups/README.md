@@ -7,7 +7,7 @@ Interactive canvas (all ten screens side by side): https://claude.ai/artifact/3u
 | Direction | Look | Theme file | Status |
 | --- | --- | --- | --- |
 | A · Terminal | Near-black, lime accent, monospace numbers, dense | `assets/css/themes/terminal.css` | Saved for later |
-| **B · Daylight** | Light, indigo accent, spacious, calm | `assets/css/themes/daylight.css` | **Chosen for v1** |
+| B · Daylight | Light, indigo accent, spacious, calm | (removed) | Replaced by the Pop Market redesign |
 | C · Nightshift | Deep violet, rounded cards, friendly | `assets/css/themes/nightshift.css` | Saved for later |
 | D · Ledger | Swiss print style, black ink, signal orange, square corners | `assets/css/themes/ledger.css` | Saved for later |
 | E · Harbor | Navy, blue for gains and amber for losses (color-blind safe) | `assets/css/themes/harbor.css` | Saved for later |

@@ -1,19 +1,9 @@
-# Redesign options (team review)
+# Pop Market redesign
 
-Three visual directions, all driven by theme files in `assets/css/themes/`. HTML structure, IDs, JS and Supabase wiring are unchanged. Fonts are self-hosted in `assets/fonts/` (no requests to Google).
+The team chose the Pop Market direction, and it is now the site's only theme (`assets/css/themes/popmarket.css`). Blueprint, Nocturne, the old Daylight theme and the preview switcher were removed.
 
-| Design | Theme file | Home mode | Feel |
-| --- | --- | --- | --- |
-| Blueprint | `blueprint.css` | Day | Graph-paper drafting table, cobalt ink, monospaced figures, left-aligned. Night mode is a true blueprint. |
-| Nocturne | `nocturne.css` | Night | Pine-black with brass hairlines and glow, serif headlines, centered. Day mode is pale sage. |
-| Pop Market | `popmarket.css` | Day | Mint paper, ink outlines, hard shadows, cobalt/tangerine/lemon, oversized wide type. |
-
-## Preview
-
-`assets/js/design-preview.js` (temporary) adds a floating picker and `?design=blueprint|nocturne|popmarket|original`. Serve the repo root with any static server (for example `python3 -m http.server`) and open `index.html`.
-
-## Shipping one
-
-1. In every page, point the theme `<link>` at the chosen file (replace `daylight.css`).
-2. For Nocturne, set `data-theme-lock="dark"` on `index.html` so the landing page opens dark.
-3. Delete `assets/js/design-preview.js` and its `<script>` line from every page, and delete unused fonts and theme files.
+- **Look:** mint paper with halftone dots, ink outlines, hard offset shadows, cobalt / tangerine / lemon blocks, oversized wide display type, left-aligned landing hero.
+- **Night mode:** same outlines on an ink-black sheet, with orange shadows. Toggle and saved choice work as before (`global.js`).
+- **Fonts:** Unbounded (display), Schibsted Grotesk (text), DM Mono (figures), self-hosted in `assets/fonts/`. No requests go to Google.
+- **Motion:** one CSS-only staggered entrance on page load; it is skipped when the visitor prefers reduced motion.
+- **Structure:** HTML, IDs, JS and Supabase wiring are unchanged. All styling reads the tokens at the top of the theme file, so colors, fonts and radii change in one place.
