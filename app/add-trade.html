@@ -15,6 +15,7 @@
   <script src="../assets/js/config.js" defer></script>
   <script src="../assets/js/lib/supabase.js" defer></script>
   <script src="../assets/js/lib/auth.js" defer></script>
+  <script src="../assets/js/lib/server.js" defer></script>
   <script src="../assets/js/addTrade.js" defer></script>
 </head>
 <body class="page-app" data-auth="required">
@@ -47,7 +48,7 @@
           <li><a class="site-nav__link" href="trades.html" aria-current="page">Trades</a></li>
           <li><a class="site-nav__link" href="#">Reports</a></li>
           <li><a class="site-nav__link" href="#">Journal</a></li>
-          <li><a class="site-nav__link" href="#">Import</a></li>
+          <li><a class="site-nav__link" href="import.html">Import</a></li>
         </ul>
         <div class="site-nav__actions">
           <a class="btn btn--primary" href="add-trade.html">Add trade</a>
@@ -482,7 +483,7 @@
             <div class="summary__row"><dt>Hold time</dt><dd data-summary="hold-time">—</dd></div>
           </dl>
 
-          <p class="summary__note">Final numbers are calculated from your fills when you save.</p>
+          <p class="summary__note">P&amp;L, averages and R-multiple are calculated on our servers from your fills when you save.</p>
 
           <div class="summary__actions">
             <button class="btn btn--primary btn--lg btn--block" type="submit">Save trade</button>
