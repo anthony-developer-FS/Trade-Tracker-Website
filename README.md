@@ -16,6 +16,7 @@ contact.html                  Contact form
 app/
   trades.html                 Trade log (filters, market tabs, table)
   add-trade.html              Manual trade entry
+  import.html                 Import trades from Excel / CSV sheets (4 steps)
 assets/
   css/
     themes/                   Design tokens (colors, fonts, radii, spacing) and theme styling
@@ -31,7 +32,9 @@ assets/
     lib/
       supabase.js             The shared Supabase client (TradeLab.supabase)
       auth.js                 Page guard, log out, account menu, auth form helpers (TradeLab.auth)
-    pages/                    One script per page (login, signup, forgot-password, reset-password)
+    lib/server.js             The ONE place the browser sends data to our servers (stubs + payload shapes)
+    pages/                    One script per page (login, signup, forgot-password, reset-password, import)
+  vendor/sheetjs/             Self-hosted spreadsheet reader (SheetJS 0.20.3, Apache-2.0) for the import page
   img/                        Favicon (SVG) and Apple touch icon
 design/mockups/               The five design directions
 docs/database/                Database schema docs
@@ -48,6 +51,10 @@ supabase/                     Migrations and tests
 - **Night mode** is `<html data-theme="dark">`. The dark color tokens sit in the theme file under `:root[data-theme="dark"]`, so components need no dark-specific CSS. `global.js` applies the saved choice (or the system setting) and wires every `[data-theme-toggle]` button; it is loaded in `<head>` without `defer` so dark pages don't flash light. The landing page opts out with `data-theme-lock="light"`.
 - **`global.js` holds shared UI behavior only.** Page features go in `assets/js/pages/<page>.js`. Database calls go in their own module, not mixed into UI code.
 - **Form field names match database columns** (see `docs/database/README.md`), so wiring a form to Supabase is a direct mapping.
+
+## Client vs server
+
+The browser only collects what the user types or imports, runs light checks for a good form (required, readable number or date) and packs a payload. Trade matching, normalization, P&L, scoring and analysis belong on our servers and must not be added to client code. Both pages hand off through `TradeLab.server.submitTrade` / `submitImport` in `assets/js/lib/server.js`, which are stubs until the server exists; the payload shapes are documented at the top of that file.
 
 ## Running locally
 
