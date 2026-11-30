@@ -42,9 +42,9 @@ Search for `[` in the three pages. Each one appears in brackets, like `[CONTACT 
    says so. The landing page's "Private by default" card says "we never store full account
    numbers", which is only true of `broker_accounts`; either strip account numbers on upload or
    soften that line.
-2. **Google Fonts.** Pages load Manrope from Google, which sends visitors' IP addresses to Google.
-   Some EU courts have found this unlawful without consent. Self-hosting the font in `assets/fonts/`
-   removes the issue, and the "Google Fonts" line in Privacy §5 can then go.
+2. **Google Fonts.** Resolved: the Pop Market theme self-hosts its fonts in `assets/fonts/`, so
+   pages no longer send visitors' IP addresses to Google, and the "Google Fonts" line is gone from
+   Privacy §5. Keep it that way: don't add a Google Fonts link to any page.
 3. **Analytics.** The policy says there are no analytics or advertising cookies. If any are added,
    update §6 and add a consent banner for EEA/UK visitors.
 4. **Sign in with Google.** Mentioned as optional in Privacy §2. Remove it if it isn't offered.
