@@ -9,6 +9,7 @@
     <ul class="site-footer__links">
       <li><a href={resolve('/(site)/privacy')}>Privacy policy</a></li>
       <li><a href={resolve('/(site)/terms')}>Terms of service</a></li>
+      <li><a href={resolve('/(site)/contact')}>Contact</a></li>
     </ul>
   </div>
 </footer>

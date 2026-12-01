@@ -20,13 +20,24 @@ function saved(): Theme | null {
 
 class ThemeState {
   current = $state<Theme>('light');
+  /** A page can pin a theme (the landing page is always light). Returns a function that lifts the pin. */
+  locked = $state<Theme | null>(null);
+
+  lock(theme: Theme): () => void {
+    this.locked = theme;
+    document.documentElement.setAttribute('data-theme', theme);
+    return () => {
+      this.locked = null;
+      document.documentElement.setAttribute('data-theme', this.current);
+    };
+  }
 
   init(): () => void {
     if (!browser) return () => {};
     const query = window.matchMedia('(prefers-color-scheme: dark)');
     const apply = (theme: Theme) => {
       this.current = theme;
-      document.documentElement.setAttribute('data-theme', theme);
+      document.documentElement.setAttribute('data-theme', this.locked ?? theme);
     };
     apply(saved() ?? (query.matches ? 'dark' : 'light'));
 
@@ -54,7 +65,7 @@ class ThemeState {
       // The choice still applies to this page; it just won't be remembered.
     }
     this.current = next;
-    document.documentElement.setAttribute('data-theme', next);
+    document.documentElement.setAttribute('data-theme', this.locked ?? next);
   }
 }
 

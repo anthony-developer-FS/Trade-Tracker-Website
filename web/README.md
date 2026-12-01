@@ -29,8 +29,8 @@ app refuses to start if it detects a secret key (`src/lib/supabase/config.ts`).
   (desktop). `static/manifest.webmanifest` already makes it installable; the offline service worker comes
   in a later stage.
 - **Private logic stays on our servers.** The browser only shows data and collects input. Anything
-  proprietary runs behind the submit stubs in `assets/js/lib/server.js`, which move into `src/lib/server/`
-  when the trade pages are ported.
+  proprietary runs behind the submit stubs in `assets/js/lib/server.js`, which move into `src/lib/api/`
+  when the trade pages are ported (the contact form's stub is already there).
 
 ## Layout
 
@@ -52,9 +52,9 @@ Imports use `#lib/...` (SvelteKit 3 replaced `$lib`), written with the file exte
 ## Migration stages
 
 1. **Foundation (done).** Scaffold, shared layout, theme, Supabase client and auth, log in / sign up /
-   forgot / reset password, legal pages and contact.
-2. **Public pages.** Port the full landing page and wire the contact form.
+   forgot / reset password, legal pages.
+2. **Public pages (done).** Full landing page; contact form validates and sends through a stub (`src/lib/api/contact.ts`) until an endpoint is chosen.
 3. **Trade pages.** Trade log, add trade, import (with the SheetJS reader), behind the `(app)` guard.
-4. **Server hand-off.** Move `submitTrade` / `submitImport` into `src/lib/server/` and connect them to our API.
+4. **Server hand-off.** Move `submitTrade` / `submitImport` and the contact endpoint into `src/lib/api/` and connect them to our API.
 5. **Installable app.** Service worker, offline shell, real icons; then Capacitor and Tauri shells.
 6. **Cut over.** Deploy `web/build` to the real host, retire the root HTML site and `assets/js`.

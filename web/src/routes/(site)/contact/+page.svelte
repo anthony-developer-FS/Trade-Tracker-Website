@@ -1,5 +1,55 @@
 <script lang="ts">
   import { resolve } from '$app/paths';
+  import { submitContact } from '#lib/api/contact.ts';
+  import { isEmail } from '#lib/auth/helpers.ts';
+
+  let busy = $state(false);
+  let status = $state<{ state: 'success' | 'error'; text: string } | null>(null);
+
+  async function submit(event: SubmitEvent) {
+    event.preventDefault();
+    const form = event.currentTarget as HTMLFormElement;
+    const data = new FormData(form);
+    const text = (key: string) => String(data.get(key) ?? '').trim();
+
+    // `website` is a honeypot: pretend to succeed and drop the message.
+    if (text('website')) {
+      status = { state: 'success', text: 'Thanks, your message is on its way.' };
+      return;
+    }
+    if (!form.checkValidity() || !isEmail(text('email'))) {
+      status = { state: 'error', text: 'Please fill in every required field with a valid email address.' };
+      form.reportValidity();
+      return;
+    }
+
+    busy = true;
+    status = null;
+    try {
+      const result = await submitContact({
+        name: text('name'),
+        email: text('email'),
+        topic: text('topic'),
+        broker: text('broker') || null,
+        account_email: text('account_email') || null,
+        message: text('message'),
+        consent: data.get('consent') === 'yes'
+      });
+      if (result.status === 'ok') {
+        form.reset();
+        status = { state: 'success', text: "Thanks, we've got your message and will reply by email." };
+      } else {
+        status = {
+          state: 'error',
+          text: "Messages can't be sent from this page yet. Please email us at [CONTACT EMAIL] instead."
+        };
+      }
+    } catch (error) {
+      status = { state: 'error', text: error instanceof Error ? error.message : 'Something went wrong. Please try again.' };
+    } finally {
+      busy = false;
+    }
+  }
 </script>
 
 <svelte:head>
@@ -7,7 +57,7 @@
   <meta name="description" content="Get help with TradeLab, report a bug, ask about billing or make a privacy request." />
 </svelte:head>
 
-<!-- Static form, not wired up yet (same as the original contact.html). -->
+<!-- Validated here; the message goes through the submitContact stub in lib/api/contact.ts. -->
 <div class="page-contact">
 <div class="container">
 
@@ -19,7 +69,7 @@
     <div class="contact">
 
       
-      <form class="card contact-form stack stack--lg" id="contact-form" action="#" method="post" data-contact-form>
+      <form class="card contact-form stack stack--lg" id="contact-form" novalidate onsubmit={submit}>
         <div class="form-grid">
           <div class="field">
             <label class="field__label" for="contact-name">Name</label>
@@ -92,10 +142,10 @@
 
         <p class="contact-form__consent">We use what you send only to answer you, as described in our <a href={resolve('/(site)/privacy')}>Privacy policy</a>.</p>
 
-        <div class="contact-status" role="status" aria-live="polite" data-contact-status hidden></div>
+        <div class="contact-status" role="status" aria-live="polite" data-state={status?.state} hidden={!status}>{status?.text ?? ''}</div>
 
         <div class="contact-form__actions">
-          <button class="btn btn--primary btn--lg" type="submit" data-contact-submit>Send message</button>
+          <button class="btn btn--primary btn--lg" type="submit" disabled={busy}>{busy ? 'Sending…' : 'Send message'}</button>
           <span class="text-muted">We usually reply within [RESPONSE TIME, e.g. 2 business days].</span>
         </div>
       </form>

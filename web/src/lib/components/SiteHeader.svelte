@@ -9,7 +9,19 @@
   import ThemeToggle from './ThemeToggle.svelte';
 
   /** "app" shows the signed-in navigation and account menu; "public" shows log in / get started. */
-  let { variant = 'public' }: { variant?: 'public' | 'app' } = $props();
+  let {
+    variant = 'public',
+    transparent = false,
+    showThemeToggle = true,
+    links = []
+  }: {
+    variant?: 'public' | 'app';
+    /** Lets the page background show through until the page scrolls (landing page). */
+    transparent?: boolean;
+    showThemeToggle?: boolean;
+    /** Anchor links for the public header, e.g. on the landing page. */
+    links?: { href: string; label: string }[];
+  } = $props();
 
   let navOpen = $state(false);
   let menuOpen = $state(false);
@@ -61,11 +73,13 @@
   if (menuOpen && !(event.target as Element).closest('[data-dropdown]')) menuOpen = false;
 }} />
 
-<header class="site-header" class:is-scrolled={scrolled}>
+<header class="site-header" class:site-header--transparent={transparent} class:is-scrolled={scrolled}>
   <div class="container site-header__inner" class:container--wide={variant === 'app'}>
     <Brand />
 
-    <ThemeToggle />
+    {#if showThemeToggle}
+      <ThemeToggle />
+    {/if}
 
     <button
       class="icon-btn nav-toggle"
@@ -112,7 +126,11 @@
           </div>
         </div>
       {:else}
-        <ul class="site-nav__links"></ul>
+        <ul class="site-nav__links">
+          {#each links as link (link.href)}
+            <li><a class="site-nav__link" href={link.href}>{link.label}</a></li>
+          {/each}
+        </ul>
         <div class="site-nav__actions">
           <a class="btn btn--ghost" href={resolve('/(auth)/login')}>Log in</a>
           <a class="btn btn--dark" href={resolve('/(auth)/signup')}>Get started</a>

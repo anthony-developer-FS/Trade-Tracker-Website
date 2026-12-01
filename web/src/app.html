@@ -19,6 +19,9 @@
         if (theme !== 'light' && theme !== 'dark') {
           theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
         }
+        // The landing page is always light.
+        var home = '%sveltekit.assets%/';
+        if (location.pathname === home || location.pathname === home + 'index.html') theme = 'light';
         document.documentElement.setAttribute('data-theme', theme);
       })();
     </script>
