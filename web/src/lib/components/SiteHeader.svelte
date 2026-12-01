@@ -65,8 +65,11 @@
     };
   });
 
-  // Pages are added here as they are ported (add trade and import come in stage 3).
-  const appLinks = [{ href: '/app/trades', label: 'Trades' }];
+  // Dashboard, Reports and Journal are added here as those pages are built.
+  const appLinks = [
+    { href: '/app/trades', label: 'Trades' },
+    { href: '/app/import', label: 'Import' }
+  ];
 </script>
 
 <svelte:window onclick={(event) => {
@@ -107,6 +110,7 @@
           {/each}
         </ul>
         <div class="site-nav__actions">
+          <a class="btn btn--primary" href={resolve('/(app)/app/add-trade')}>Add trade</a>
           <div class="dropdown" data-dropdown>
             <button
               class="avatar-btn"

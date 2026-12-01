@@ -1,0 +1,534 @@
+// @ts-nocheck
+/**
+ * Add trade page behaviour, carried over from assets/js/addTrade.js as it was.
+ * It drives the page's markup directly; moving it to reactive Svelte state is a later cleanup.
+ *
+ * initAddTrade(deps) runs once the page has mounted. deps: { submitTrade, onSaved }.
+ *
+ * The browser's job here: collect what the user typed, check that the form is
+ * usable (required fields, valid numbers), and pack a clean payload. No trade
+ * math lives here. Net P&L, averages, R-multiples and the rest are worked out
+ * on TradeLab's servers when the trade is saved.
+ *
+ * The send step is deps.submitTrade (src/lib/api/trades.ts), where the payload shape is documented.
+ */
+export function initAddTrade(deps) {
+
+  var MAX_SCREENSHOT_BYTES = 10 * 1024 * 1024;
+  var MAX_SCREENSHOTS = 10;
+
+  var form = document.getElementById('trade-form');
+  if (!form) return;
+
+  var alertBox = form.querySelector('[data-form-alert]');
+  var fillsList = form.querySelector('[data-fills-list]');
+  var fillTemplate = document.getElementById('fill-template');
+  var tagInput = document.getElementById('tag-input');
+  var chipInput = form.querySelector('[data-chip-input]');
+  var suggestions = form.querySelector('[data-tag-suggestions]');
+  var screenshotInput = document.getElementById('screenshots');
+  var statusBadge = form.querySelector('[data-summary="status"]');
+
+  var tags = [];
+  var screenshots = [];
+  var thumbs = null;
+
+  /* ---------------------------------------------------------------------------
+   * Small helpers
+   * ------------------------------------------------------------------------- */
+
+  function field(name) {
+    return form.elements[name];
+  }
+
+  function value(id) {
+    var el = document.getElementById(id);
+    return el ? el.value.trim() : '';
+  }
+
+  // '' -> null, otherwise a finite number (or NaN when the text is not a number).
+  function numberOrNull(text) {
+    text = String(text).trim();
+    return text === '' ? null : Number(text);
+  }
+
+  function pad(n) {
+    return (n < 10 ? '0' : '') + n;
+  }
+
+  // The current time in the form a datetime-local input expects.
+  function nowLocal() {
+    var d = new Date();
+    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) +
+      'T' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+  }
+
+  function withSeconds(localValue) {
+    // datetime-local drops the seconds when they are 00.
+    return localValue.length === 16 ? localValue + ':00' : localValue;
+  }
+
+  function showAlert(kind, messages) {
+    if (!alertBox) return;
+    messages = [].concat(messages);
+    alertBox.className = 'alert alert--' + kind;
+    alertBox.setAttribute('role', kind === 'error' ? 'alert' : 'status');
+    alertBox.innerHTML = '';
+    if (messages.length === 1) {
+      alertBox.textContent = messages[0];
+    } else {
+      var intro = document.createElement('strong');
+      intro.textContent = 'Please fix these before saving:';
+      var list = document.createElement('ul');
+      messages.forEach(function (message) {
+        var item = document.createElement('li');
+        item.textContent = message;
+        list.appendChild(item);
+      });
+      alertBox.appendChild(intro);
+      alertBox.appendChild(list);
+    }
+    alertBox.hidden = false;
+    alertBox.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }
+
+  function clearAlert() {
+    if (alertBox) alertBox.hidden = true;
+  }
+
+  function clearInvalid() {
+    form.querySelectorAll('[aria-invalid="true"]').forEach(function (el) {
+      el.removeAttribute('aria-invalid');
+    });
+  }
+
+  function markInvalid(el) {
+    if (el) el.setAttribute('aria-invalid', 'true');
+  }
+
+  /* ---------------------------------------------------------------------------
+   * Fills: add, remove, renumber
+   * ------------------------------------------------------------------------- */
+
+  function fills() {
+    return Array.prototype.slice.call(fillsList.querySelectorAll('[data-fill]'));
+  }
+
+  // Keeps ids, names and labels in step (0, 1, 2 ...) after adding or removing a row.
+  function renumberFills() {
+    fills().forEach(function (row, index) {
+      row.querySelectorAll('[id^="fill-"], [name^="fills["], label[for^="fill-"]').forEach(function (el) {
+        if (el.id) el.id = el.id.replace(/^fill-\d+-/, 'fill-' + index + '-');
+        if (el.name) el.name = el.name.replace(/^fills\[\d+\]/, 'fills[' + index + ']');
+        if (el.tagName === 'LABEL') el.htmlFor = el.htmlFor.replace(/^fill-\d+-/, 'fill-' + index + '-');
+      });
+      var remove = row.querySelector('[data-action="remove-fill"]');
+      if (remove) {
+        remove.setAttribute('aria-label', 'Remove fill ' + (index + 1));
+        remove.disabled = fills().length === 1;
+      }
+    });
+    updateStatus();
+  }
+
+  function addFill(defaults) {
+    var index = fills().length;
+    var html = fillTemplate.innerHTML
+      .replace(/__INDEX__/g, String(index))
+      .replace(/__NUMBER__/g, String(index + 1));
+    var holder = document.createElement('ol');
+    holder.innerHTML = html;
+    var row = holder.firstElementChild;
+    fillsList.appendChild(row);
+    renumberFills();
+
+    defaults = defaults || {};
+    var time = row.querySelector('[name$="[executed_at]"]');
+    if (time) time.value = defaults.time || nowLocal();
+    var side = row.querySelector('[name$="[side]"]');
+    if (side && defaults.side) side.value = defaults.side;
+    return row;
+  }
+
+  form.addEventListener('click', function (event) {
+    var add = event.target.closest('[data-action="add-fill"]');
+    if (add) {
+      var rows = fills();
+      var last = rows[rows.length - 1];
+      // A new fill usually closes the trade, so default to the opposite side.
+      var lastSide = last && last.querySelector('[name$="[side]"]').value;
+      addFill({ side: lastSide === 'buy' ? 'sell' : 'buy' }).querySelector('input, select').focus();
+      return;
+    }
+
+    var remove = event.target.closest('[data-action="remove-fill"]');
+    if (remove && fills().length > 1) {
+      remove.closest('[data-fill]').remove();
+      renumberFills();
+    }
+  });
+
+  // The opening fill follows the direction: buy to open a long, sell to open a short.
+  form.addEventListener('change', function (event) {
+    if (event.target.name !== 'direction') return;
+    var first = fills()[0];
+    var side = first && first.querySelector('[name$="[side]"]');
+    if (side) side.value = event.target.value === 'short' ? 'sell' : 'buy';
+    var second = fills()[1];
+    var secondSide = second && second.querySelector('[name$="[side]"]');
+    if (secondSide) secondSide.value = event.target.value === 'short' ? 'buy' : 'sell';
+  });
+
+  // Fill the date of any fill that was left blank with "now" so the form starts usable.
+  fills().forEach(function (row) {
+    var time = row.querySelector('[name$="[executed_at]"]');
+    if (time && !time.value) time.value = nowLocal();
+  });
+  renumberFills();
+
+  function updateStatus() {
+    // Only a count. What the fills add up to is worked out on the server.
+    if (!statusBadge) return;
+    var n = fills().length;
+    statusBadge.textContent = 'Draft · ' + n + (n === 1 ? ' fill' : ' fills');
+  }
+
+  /* ---------------------------------------------------------------------------
+   * "+ Add an account / setup" are not available yet
+   * ------------------------------------------------------------------------- */
+
+  [document.getElementById('broker-account'), document.getElementById('setup')].forEach(function (select) {
+    if (!select) return;
+    select.dataset.previous = select.value;
+    select.addEventListener('change', function () {
+      if (select.value === '__new') {
+        select.value = select.dataset.previous || '';
+        showAlert('info', 'Creating accounts and setups from here is coming soon. Pick one from the list for now.');
+      } else {
+        select.dataset.previous = select.value;
+      }
+    });
+  });
+
+  /* ---------------------------------------------------------------------------
+   * Tags: chips
+   * ------------------------------------------------------------------------- */
+
+  function createChip(name) {
+    var chip = document.createElement('span');
+    chip.className = 'chip';
+    chip.textContent = name;
+    chip.appendChild(removeButton(name));
+    chipInput.insertBefore(chip, tagInput);
+  }
+
+  function removeButton(name) {
+    var remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'chip__remove';
+    remove.setAttribute('aria-label', 'Remove tag ' + name);
+    remove.innerHTML = '<svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M3 3l6 6M9 3L3 9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
+    return remove;
+  }
+
+  function hasTag(name) {
+    return tags.some(function (tag) { return tag.toLowerCase() === name.toLowerCase(); });
+  }
+
+  function addTag(name) {
+    name = name.trim().replace(/\s+/g, ' ').slice(0, 40);
+    if (!name || hasTag(name)) return;
+    tags.push(name);
+    createChip(name);
+  }
+
+  function removeTag(chip) {
+    var name = chip.firstChild.textContent;
+    tags = tags.filter(function (tag) { return tag !== name; });
+    chip.remove();
+  }
+
+  // Chips already in the markup (the "Followed plan" example) count as tags.
+  chipInput.querySelectorAll('.chip').forEach(function (chip) {
+    tags.push(chip.firstChild.textContent.trim());
+  });
+
+  chipInput.addEventListener('click', function (event) {
+    var remove = event.target.closest('.chip__remove');
+    if (remove) {
+      removeTag(remove.closest('.chip'));
+      tagInput.focus();
+    } else if (event.target === chipInput) {
+      tagInput.focus();
+    }
+  });
+
+  tagInput.addEventListener('keydown', function (event) {
+    if (event.key === 'Enter' || event.key === ',') {
+      event.preventDefault();
+      addTag(tagInput.value);
+      tagInput.value = '';
+    } else if (event.key === 'Backspace' && !tagInput.value) {
+      var chips = chipInput.querySelectorAll('.chip');
+      if (chips.length) removeTag(chips[chips.length - 1]);
+    }
+  });
+
+  // Pasting or typing "a, b" adds both.
+  tagInput.addEventListener('input', function () {
+    if (tagInput.value.indexOf(',') === -1) return;
+    var parts = tagInput.value.split(',');
+    tagInput.value = parts.pop();
+    parts.forEach(addTag);
+  });
+
+  // A tag that was typed but not confirmed with Enter is not lost on blur.
+  tagInput.addEventListener('blur', function () {
+    if (tagInput.value.trim()) {
+      addTag(tagInput.value);
+      tagInput.value = '';
+    }
+  });
+
+  if (suggestions) {
+    suggestions.addEventListener('click', function (event) {
+      var button = event.target.closest('.chip-suggestion');
+      if (!button) return;
+      addTag(button.textContent.replace(/^\+\s*/, ''));
+      button.remove();
+    });
+  }
+
+  /* ---------------------------------------------------------------------------
+   * Screenshots: thumbnails, remove, size and type checks
+   * ------------------------------------------------------------------------- */
+
+  function renderThumbs() {
+    if (!thumbs) {
+      thumbs = document.createElement('ul');
+      thumbs.className = 'thumbs';
+      thumbs.setAttribute('aria-label', 'Chosen screenshots');
+      screenshotInput.closest('.field').appendChild(thumbs);
+    }
+    thumbs.innerHTML = '';
+    screenshots.forEach(function (file, index) {
+      var item = document.createElement('li');
+      item.className = 'thumbs__item';
+      var img = document.createElement('img');
+      img.className = 'thumbs__img';
+      img.alt = file.name;
+      img.src = URL.createObjectURL(file);
+      img.addEventListener('load', function () { URL.revokeObjectURL(img.src); });
+      var remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'icon-btn thumbs__remove';
+      remove.setAttribute('aria-label', 'Remove ' + file.name);
+      remove.dataset.index = String(index);
+      remove.innerHTML = '<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+      item.appendChild(img);
+      item.appendChild(remove);
+      thumbs.appendChild(item);
+    });
+  }
+
+  screenshotInput.addEventListener('change', function () {
+    var problems = [];
+    Array.prototype.forEach.call(screenshotInput.files, function (file) {
+      if (!/^image\//.test(file.type)) {
+        problems.push(file.name + ' is not an image.');
+      } else if (file.size > MAX_SCREENSHOT_BYTES) {
+        problems.push(file.name + ' is over 10 MB.');
+      } else if (screenshots.length >= MAX_SCREENSHOTS) {
+        problems.push('You can attach up to ' + MAX_SCREENSHOTS + ' screenshots.');
+      } else {
+        screenshots.push(file);
+      }
+    });
+    screenshotInput.value = ''; // the files live in `screenshots` from here on
+    renderThumbs();
+    if (problems.length) showAlert('error', problems.length === 1 ? problems[0] : problems);
+  });
+
+  form.addEventListener('click', function (event) {
+    var remove = event.target.closest('.thumbs__remove');
+    if (!remove) return;
+    screenshots.splice(Number(remove.dataset.index), 1);
+    renderThumbs();
+  });
+
+  var dropzone = form.querySelector('[data-dropzone]');
+  if (dropzone) {
+    ['dragenter', 'dragover'].forEach(function (name) {
+      dropzone.addEventListener(name, function () { dropzone.classList.add('is-dragover'); });
+    });
+    ['dragleave', 'drop'].forEach(function (name) {
+      dropzone.addEventListener(name, function () { dropzone.classList.remove('is-dragover'); });
+    });
+  }
+
+  /* ---------------------------------------------------------------------------
+   * Read the form into a payload (shape documented in lib/server.js)
+   * ------------------------------------------------------------------------- */
+
+  function buildPayload(intent) {
+    var assetClass = field('asset_class').value;
+    var isOption = assetClass === 'option';
+
+    return {
+      schema_version: 1,
+      kind: 'manual_trade',
+      trade_id: new URLSearchParams(window.location.search).get('id'),
+      time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone || null,
+      instrument: {
+        asset_class: assetClass,
+        symbol: value('symbol').toUpperCase(),
+        option_type: isOption ? field('option_type').value : null,
+        strike: isOption ? numberOrNull(value('strike')) : null,
+        expiration_date: isOption ? (value('expiration') || null) : null
+      },
+      direction: field('direction').value,
+      broker_account_id: value('broker-account') || null,
+      fills: fills().map(function (row) {
+        function get(key) { return row.querySelector('[name$="[' + key + ']"]').value.trim(); }
+        return {
+          side: get('side'),
+          executed_at: get('executed_at') ? withSeconds(get('executed_at')) : '',
+          quantity: numberOrNull(get('quantity')),
+          price: numberOrNull(get('price')),
+          fees: numberOrNull(get('fees')) || 0
+        };
+      }),
+      plan: {
+        stop_price: numberOrNull(value('stop-price')),
+        target_price: numberOrNull(value('target-price')),
+        planned_risk: numberOrNull(value('planned-risk'))
+      },
+      organize: {
+        setup_id: value('setup') || null,
+        rating: field('rating').value ? Number(field('rating').value) : null,
+        tags: tags.slice(),
+        trade_list_ids: Array.prototype.map.call(
+          form.querySelectorAll('[name="trade_list_ids[]"]:checked'),
+          function (box) { return box.value; }
+        )
+      },
+      notes: value('notes'),
+      intent: intent
+    };
+  }
+
+  /* ---------------------------------------------------------------------------
+   * Checks before sending (form usability only, not trading rules)
+   * ------------------------------------------------------------------------- */
+
+  function validate(payload) {
+    var problems = [];
+    clearInvalid();
+
+    function fail(message, el) {
+      problems.push(message);
+      markInvalid(el);
+    }
+
+    if (!payload.instrument.symbol) fail('Enter the symbol you traded.', document.getElementById('symbol'));
+
+    if (payload.instrument.asset_class === 'option') {
+      var strike = payload.instrument.strike;
+      if (strike === null || !(strike > 0)) fail('Enter the option strike, above 0.', document.getElementById('strike'));
+      if (!payload.instrument.expiration_date) fail('Enter the option expiration date.', document.getElementById('expiration'));
+    }
+
+    var rows = fills();
+    payload.fills.forEach(function (fill, index) {
+      var n = index + 1;
+      var row = rows[index];
+      function el(key) { return row.querySelector('[name$="[' + key + ']"]'); }
+
+      if (!fill.executed_at) fail('Fill ' + n + ': enter the date and time.', el('executed_at'));
+      if (fill.quantity === null || !(fill.quantity > 0)) fail('Fill ' + n + ': quantity must be above 0.', el('quantity'));
+      if (fill.price === null || !(fill.price >= 0)) fail('Fill ' + n + ': enter a price of 0 or more.', el('price'));
+      if (Number.isNaN(fill.fees)) fail('Fill ' + n + ': fees must be a number.', el('fees'));
+    });
+
+    var risk = payload.plan.planned_risk;
+    if (risk !== null && !(risk > 0)) fail('Planned risk must be above 0 (or leave it empty).', document.getElementById('planned-risk'));
+    ['stop_price', 'target_price'].forEach(function (key) {
+      if (Number.isNaN(payload.plan[key])) {
+        fail((key === 'stop_price' ? 'Stop' : 'Target') + ' price must be a number.', document.getElementById(key.replace('_', '-')));
+      }
+    });
+
+    return problems;
+  }
+
+  /* ---------------------------------------------------------------------------
+   * Submit
+   * ------------------------------------------------------------------------- */
+
+  var saving = false;
+
+  function setSaving(on) {
+    saving = on;
+    form.querySelectorAll('button[type="submit"]').forEach(function (button) { button.disabled = on; });
+  }
+
+  function resetForNext() {
+    // "Save and add another" keeps the market, account and direction, clears the rest.
+    var keep = {
+      market: field('asset_class').value,
+      account: value('broker-account'),
+      direction: field('direction').value
+    };
+    form.reset();
+    field('asset_class').value = keep.market;
+    document.getElementById('broker-account').value = keep.account;
+    field('direction').value = keep.direction;
+
+    while (fills().length > 2) fills().pop().remove();
+    while (fills().length < 2) addFill();
+    fills().forEach(function (row) { row.querySelector('[name$="[executed_at]"]').value = nowLocal(); });
+    renumberFills();
+
+    chipInput.querySelectorAll('.chip').forEach(function (chip) { chip.remove(); });
+    tags = [];
+    screenshots = [];
+    renderThumbs();
+    clearInvalid();
+    document.getElementById('symbol').focus();
+  }
+
+  form.addEventListener('submit', function (event) {
+    event.preventDefault();
+    if (saving) return;
+
+    var intent = event.submitter && event.submitter.value === 'save-and-new' ? 'save-and-new' : 'save';
+    clearAlert();
+
+    var payload = buildPayload(intent);
+    var problems = validate(payload);
+    if (problems.length) {
+      showAlert('error', problems);
+      var firstBad = form.querySelector('[aria-invalid="true"]');
+      if (firstBad) firstBad.focus({ preventScroll: true });
+      return;
+    }
+
+    setSaving(true);
+    deps.submitTrade(payload, screenshots.slice()).then(function (result) {
+      if (result.status === 'not_connected') {
+        showAlert('info', 'Your trade was checked and packed, but TradeLab’s servers are not connected yet, so nothing was saved. The payload is in the browser console.');
+        return;
+      }
+      if (intent === 'save-and-new') {
+        resetForNext();
+        showAlert('success', 'Trade saved. Add the next one.');
+      } else {
+        deps.onSaved();
+      }
+    }, function (error) {
+      showAlert('error', (error && error.message) || 'The trade could not be saved. Try again.');
+    }).then(function () {
+      setSaving(false);
+    });
+  });
+}
