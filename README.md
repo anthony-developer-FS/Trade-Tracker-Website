@@ -2,6 +2,11 @@
 
 A trade journal that helps traders track, analyze and improve their performance across stocks, options, futures and crypto.
 
+## New SvelteKit site
+
+The site is being moved to SvelteKit in [`web/`](web/README.md), stage by stage. The plain HTML site below keeps
+working until the new one reaches parity.
+
 ## Project structure
 
 ```

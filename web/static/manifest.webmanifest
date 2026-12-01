@@ -1,0 +1,14 @@
+{
+  "name": "TradeLab",
+  "short_name": "TradeLab",
+  "description": "A trade journal that helps you track, analyze and improve your trading.",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "background_color": "#D3F0DF",
+  "theme_color": "#D3F0DF",
+  "icons": [
+    { "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }
+  ]
+}
