@@ -79,7 +79,7 @@ Add `http://localhost:8000/**` to the Redirect URLs in Supabase (Authentication 
 - Pages that need a signed-in user put `data-auth="required"` on `<body>` and load the Supabase scripts (see `app/trades.html`). Anyone signed out is sent to `login.html?next=<page>` and comes back after logging in.
 - `[data-action="sign-out"]` logs out from any page. `[data-user-name]` and `[data-user-initials]` are filled in with the signed-in user.
 - Page scripts get the client from `TradeLab.supabase` and wait for the user with `TradeLab.auth.ready.then(user => ...)`.
-- Only the anon (publishable) key belongs in `config.js`, which is committed. The app refuses to start if it detects a service role / secret key. Row level security protects the data. Never put the service role key in the front end.
+- Only the anon (publishable) key belongs in `config.js`, which is committed. The app refuses to start if it detects a service role / secret key. Row level security protects the data. Never put the service role key in the front end. See `docs/security.md` for the pre-launch security checklist and `supabase/tests/rls_audit.sql` to verify RLS yourself.
 
 ## Database
 
