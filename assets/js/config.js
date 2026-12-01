@@ -14,6 +14,6 @@
  * The app refuses to start if it detects one.
  */
 window.TRADELAB_CONFIG = {
-  supabaseUrl: 'https://YOUR-PROJECT-REF.supabase.co',
-  supabaseAnonKey: 'YOUR-ANON-KEY'
+  supabaseUrl: 'https://ifegwziryhucjohgqxml.supabase.co',
+  supabaseAnonKey: 'sb_publishable_m6J6TQXQtQzlvdYtYKEaQw_kdJxyC0F'
 };
