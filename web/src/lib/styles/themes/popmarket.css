@@ -1,0 +1,465 @@
+/* =============================================================================
+   Pop Market (the site theme)
+   -----------------------------------------------------------------------------
+   Mint paper, ink-black outlines, hard offset shadows and loud color blocks in
+   cobalt, tangerine and lemon. Wide display type, left-aligned oversized hero,
+   halftone dots. Night mode keeps the outlines and swaps to an ink-black sheet.
+   Defines the design tokens plus component and page styling. Fonts are self-hosted
+   from assets/fonts (no request to Google). Selectors start with html:root so they
+   win over the component and page files that load after this one.
+   ============================================================================= */
+
+@font-face { font-family: "Unbounded"; src: url("../../assets/fonts/unbounded-latin-wght-normal.woff2") format("woff2"); font-weight: 200 900; font-display: swap; }
+@font-face { font-family: "Schibsted Grotesk"; src: url("../../assets/fonts/schibsted-grotesk-latin-wght-normal.woff2") format("woff2"); font-weight: 400 900; font-display: swap; }
+@font-face { font-family: "DM Mono"; src: url("../../assets/fonts/dm-mono-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "DM Mono"; src: url("../../assets/fonts/dm-mono-latin-500-normal.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+
+:root {
+  color-scheme: light;
+
+  --color-page: #D3F0DF;
+  --color-surface: #FFFFFF;
+  --color-surface-muted: #E8F7EE;
+  --color-surface-sunken: #EEF9F2;
+  --color-border: #111111;
+  --color-border-strong: #111111;
+  --color-overlay: rgba(17, 17, 17, 0.55);
+
+  --color-text: #111111;
+  --color-text-secondary: #2B2B2B;
+  --color-text-muted: #4A4F4C;
+  --color-text-inverse: #FFFFFF;
+
+  --color-primary: #2A3BFF;
+  --color-primary-hover: #1A27C9;
+  --color-primary-soft: #DDE0FF;
+  --color-on-primary: #FFFFFF;
+  --color-focus: #2A3BFF;
+
+  --color-gain: #00774F;
+  --color-gain-soft: #C5F3DC;
+  --color-loss: #CF2A14;
+  --color-loss-soft: #FFD9CF;
+  --color-warning: #7A5200;
+  --color-warning-soft: #FFE98A;
+
+  --pop-orange: #FF5A1F;
+  --pop-lemon: #FFE24A;
+  --pop-ink: #111111;
+  --pop-dot: rgba(17, 17, 17, 0.13);
+  --pop-shadow: #111111;
+
+  --font-sans: "Schibsted Grotesk", "Helvetica Neue", Helvetica, sans-serif;
+  --font-display: "Unbounded", "Arial Black", sans-serif;
+  --font-mono: "DM Mono", ui-monospace, Menlo, monospace;
+  --font-weight-regular: 450;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+  --font-weight-heavy: 800;
+  --letter-spacing-tight: -0.03em;
+
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-md: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.25rem;
+  --text-2xl: 1.75rem;
+  --text-3xl: 2.25rem;
+  --text-display: clamp(2.5rem, 8vw, 5.5rem);
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 22px;
+  --radius-pill: 999px;
+
+  --shadow-sm: 2px 2px 0 var(--pop-shadow);
+  --shadow-md: 4px 4px 0 var(--pop-shadow);
+  --shadow-lg: 7px 7px 0 var(--pop-shadow);
+
+  /* Spacing scale (4px base) */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+  --space-20: 5rem;
+
+  /* Layout */
+  --container-max: 1200px;
+  --container-gutter: clamp(1rem, 4vw, 2rem);
+  --header-height: 68px;
+  --control-height: 44px;
+  --transition-fast: 120ms ease;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --color-page: #101014;
+  --color-surface: #1A1A21;
+  --color-surface-muted: #24242D;
+  --color-surface-sunken: #14141A;
+  --color-border: #F3F1FF;
+  --color-border-strong: #F3F1FF;
+  --color-overlay: rgba(0, 0, 0, 0.75);
+
+  --color-text: #F6F4FF;
+  --color-text-secondary: #D4D1E8;
+  --color-text-muted: #A5A2BE;
+  --color-text-inverse: #101014;
+
+  --color-primary: #97A2FF;
+  --color-primary-hover: #BAC1FF;
+  --color-primary-soft: #262A66;
+  --color-on-primary: #0C0D2A;
+  --color-focus: #FFE24A;
+
+  --color-gain: #4DE8A3;
+  --color-gain-soft: #0F3A2A;
+  --color-loss: #FF8266;
+  --color-loss-soft: #43201A;
+  --color-warning: #FFE24A;
+  --color-warning-soft: #3A3310;
+
+  --pop-dot: rgba(243, 241, 255, 0.09);
+  --pop-shadow: #FF5A1F;
+
+  --shadow-sm: 2px 2px 0 var(--pop-shadow);
+  --shadow-md: 4px 4px 0 var(--pop-shadow);
+  --shadow-lg: 7px 7px 0 var(--pop-shadow);
+}
+
+/* ---------------------------------------------------------------------------
+   Atmosphere: halftone dots, fading toward the page edges
+   --------------------------------------------------------------------------- */
+
+html:root body {
+  background-color: var(--color-page);
+  background-image: radial-gradient(var(--pop-dot) 1.4px, transparent 1.6px);
+  background-size: 16px 16px;
+}
+
+html:root .page-landing,
+html:root .page-auth {
+  background-color: var(--color-page);
+}
+
+/* Schibsted's tabular figures also widen punctuation, so keep them to numbers. */
+html:root body { font-variant-numeric: normal; }
+html:root .data-table,
+html:root .stat__value,
+html:root .is-numeric,
+html:root .trade-pnl,
+html:root .summary__pnl,
+html:root .totals { font-variant-numeric: tabular-nums; }
+
+html:root .section--muted { background: var(--color-surface-muted); border-block: 2px solid var(--pop-ink); }
+html:root[data-theme="dark"] .section--muted { background: var(--color-surface-sunken); border-color: var(--color-border); }
+
+html:root h1,
+html:root h2,
+html:root .brand,
+html:root .stat__value,
+html:root .plan__price,
+html:root .summary__pnl {
+  font-family: var(--font-display);
+}
+
+html:root h1, html:root h2 { font-weight: 700; letter-spacing: -0.045em; line-height: 1.02; }
+html:root h3 { font-weight: 800; letter-spacing: -0.03em; }
+
+/* ---------------------------------------------------------------------------
+   Header, footer
+   --------------------------------------------------------------------------- */
+
+html:root .site-header {
+  background: var(--pop-lemon);
+  border-bottom: 2px solid var(--pop-ink);
+}
+
+html:root .site-header .brand,
+html:root .site-header .site-nav__link,
+html:root .site-header .icon-btn { color: var(--pop-ink); }
+
+html:root .site-header--transparent { border-bottom-color: var(--pop-ink); }
+html:root .site-header.is-scrolled { box-shadow: 0 4px 0 var(--pop-ink); }
+
+html:root[data-theme="dark"] .site-header { background: var(--color-page); border-bottom-color: var(--color-border); }
+html:root[data-theme="dark"] .site-header .brand,
+html:root[data-theme="dark"] .site-header .site-nav__link,
+html:root[data-theme="dark"] .site-header .icon-btn { color: var(--color-text); }
+html:root[data-theme="dark"] .site-header.is-scrolled { box-shadow: 0 4px 0 var(--pop-orange); }
+
+html:root .brand { font-size: 1.125rem; font-weight: 800; letter-spacing: -0.05em; }
+html:root .brand__mark-bg { fill: var(--pop-ink); }
+html:root .brand__mark-line { stroke: var(--pop-lemon); }
+html:root[data-theme="dark"] .brand__mark-bg { fill: var(--pop-orange); }
+html:root[data-theme="dark"] .brand__mark-line { stroke: #101014; }
+
+html:root .site-nav__link { font-weight: 700; }
+html:root .site-nav__link:hover { background: var(--pop-ink); color: var(--pop-lemon); }
+html:root .site-nav__link[aria-current="page"] { background: var(--pop-ink); color: var(--pop-lemon); }
+html:root[data-theme="dark"] .site-nav__link:hover,
+html:root[data-theme="dark"] .site-nav__link[aria-current="page"] { background: var(--pop-lemon); color: #101014; }
+html:root .icon-btn:hover { background: var(--pop-ink); color: var(--pop-lemon); }
+html:root[data-theme="dark"] .icon-btn:hover { background: var(--pop-lemon); color: #101014; }
+
+html:root .site-footer { background: var(--pop-ink); color: #D8D8D8; border-top: 0; }
+html:root .site-footer a, html:root .site-footer__links a { color: #F4F4F4; }
+html:root .site-footer a:hover { color: var(--pop-lemon); }
+html:root[data-theme="dark"] .site-footer { background: var(--color-surface-sunken); border-top: 2px solid var(--color-border); }
+
+@media (max-width: 860px) {
+  html:root .site-nav { background: var(--pop-lemon); }
+  html:root[data-theme="dark"] .site-nav { background: var(--color-page); }
+}
+
+/* ---------------------------------------------------------------------------
+   Buttons, badges, cards, forms: outlined, with hard shadows that press down
+   --------------------------------------------------------------------------- */
+
+html:root .btn {
+  border: 2px solid var(--pop-ink);
+  font-weight: 800;
+  box-shadow: 3px 3px 0 var(--pop-ink);
+  transition: transform var(--transition-fast), box-shadow var(--transition-fast), background-color var(--transition-fast);
+}
+
+html:root[data-theme="dark"] .btn { border-color: var(--color-border); box-shadow: 3px 3px 0 var(--pop-orange); }
+
+html:root .btn:hover { transform: translate(-2px, -2px); box-shadow: 5px 5px 0 var(--pop-ink); }
+html:root[data-theme="dark"] .btn:hover { box-shadow: 5px 5px 0 var(--pop-orange); }
+html:root .btn:active { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--pop-ink); }
+html:root .btn:disabled, html:root .btn[aria-disabled="true"] { box-shadow: none; transform: none; }
+
+html:root .btn--ghost, html:root .btn--danger { border-color: transparent; box-shadow: none; }
+html:root .btn--ghost:hover, html:root .btn--danger:hover { box-shadow: none; transform: none; background: var(--pop-lemon); color: var(--pop-ink); }
+html:root .btn--secondary { background: var(--color-surface); border-color: var(--pop-ink); }
+html:root[data-theme="dark"] .btn--secondary { border-color: var(--color-border); }
+html:root .btn--dark { background: var(--pop-ink); color: var(--pop-lemon); }
+html:root .btn--dark:hover { background: var(--pop-ink); color: #FFFFFF; }
+html:root[data-theme="dark"] .btn--dark { background: var(--pop-lemon); color: #101014; border-color: var(--pop-lemon); }
+html:root[data-theme="dark"] .btn--dark:hover { background: var(--pop-lemon); color: #101014; }
+
+html:root .badge {
+  border: 2px solid var(--pop-ink);
+  font-weight: 800;
+}
+
+html:root[data-theme="dark"] .badge { border-color: var(--color-border); }
+html:root .badge--primary { background: var(--pop-lemon); color: var(--pop-ink); border-color: var(--pop-ink); }
+html:root .badge--gain { background: var(--color-gain-soft); }
+html:root .badge--loss { background: var(--color-loss-soft); }
+
+html:root .card,
+html:root .step,
+html:root .preview {
+  border: 2px solid var(--color-border);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-md);
+}
+
+html:root .stat__value { font-size: 1.5rem; letter-spacing: -0.06em; font-weight: 700; }
+html:root .stat__value--lg { font-size: 2.1rem; }
+html:root .stat__label { font-weight: 700; }
+
+html:root .section__eyebrow {
+  align-self: flex-start;
+  padding: 2px 10px;
+  border: 2px solid var(--pop-ink);
+  border-radius: var(--radius-pill);
+  background: var(--pop-orange);
+  color: var(--pop-ink);
+  font-size: var(--text-xs);
+  letter-spacing: 0;
+  text-transform: none;
+  transform: rotate(-2deg);
+}
+
+html:root .section__title { font-size: clamp(1.6rem, 4vw, 2.4rem); }
+
+html:root .input,
+html:root .select,
+html:root .textarea {
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+html:root .input:focus,
+html:root .select:focus,
+html:root .textarea:focus {
+  outline: none;
+  box-shadow: 4px 4px 0 var(--color-primary);
+}
+
+html:root .data-table th {
+  background: var(--pop-ink);
+  color: var(--pop-lemon);
+  letter-spacing: 0.02em;
+  text-transform: none;
+  font-weight: 700;
+  border-bottom: 0;
+}
+
+html:root[data-theme="dark"] .data-table th { background: var(--pop-lemon); color: #101014; }
+html:root .data-table td { border-bottom: 1px solid color-mix(in srgb, var(--color-border) 25%, transparent); }
+html:root .data-table tbody tr:hover { background: var(--pop-lemon); color: var(--pop-ink); }
+html:root .data-table tbody tr:hover .text-gain, html:root .data-table tbody tr:hover .text-loss { color: var(--pop-ink); }
+
+html:root .tabs { border-bottom: 2px solid var(--color-border); }
+html:root .tabs__item[aria-current="page"],
+html:root .tabs__item[aria-selected="true"] { border-bottom: 4px solid var(--pop-orange); margin-bottom: -2px; }
+
+html:root .dropdown__menu { border: 2px solid var(--color-border); box-shadow: var(--shadow-md); }
+
+/* ---------------------------------------------------------------------------
+   Landing: huge left-aligned headline, a tilted sticker badge, a big circle
+   --------------------------------------------------------------------------- */
+
+html:root .hero { position: relative; overflow: hidden; }
+
+html:root .hero::before {
+  content: "";
+  position: absolute;
+  top: -9rem;
+  right: -7rem;
+  width: clamp(18rem, 42vw, 34rem);
+  aspect-ratio: 1;
+  border: 2px solid var(--pop-ink);
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 30% 30%, var(--pop-lemon) 0 22%, transparent 23%),
+    var(--pop-orange);
+  pointer-events: none;
+}
+
+html:root[data-theme="dark"] .hero::before { border-color: var(--color-border); opacity: 0.9; }
+
+html:root .hero__inner { position: relative; align-items: flex-start; text-align: left; }
+
+html:root .hero__badge {
+  background: var(--pop-lemon);
+  color: var(--pop-ink);
+  border-color: var(--pop-ink);
+  box-shadow: 3px 3px 0 var(--pop-ink);
+  transform: rotate(-2.5deg);
+  font-size: var(--text-sm);
+}
+
+html:root .hero__title {
+  max-width: 11ch;
+  font-size: var(--text-display);
+  font-weight: 800;
+  line-height: 0.98;
+  letter-spacing: -0.06em;
+}
+
+html:root .hero__lead { max-width: 46ch; font-weight: 500; color: var(--color-text-secondary); }
+html:root .hero__actions { justify-content: flex-start; }
+
+html:root .preview { position: relative; background: var(--color-surface-muted); box-shadow: var(--shadow-lg); }
+html:root .preview .card { box-shadow: none; }
+html:root .preview__stats .card { border: 2px solid var(--color-border); }
+html:root .preview__chart-line { stroke: var(--pop-orange); stroke-width: 4; stroke-linejoin: round; }
+html:root .preview__chart-area { fill: var(--pop-orange); fill-opacity: 0.18; }
+
+html:root .feature__icon {
+  border: 2px solid var(--pop-ink);
+  background: var(--pop-lemon);
+  color: var(--pop-ink);
+  box-shadow: 3px 3px 0 var(--pop-ink);
+}
+
+html:root .features li:nth-child(3n+2) .feature__icon,
+html:root .feature-grid li:nth-child(3n+2) .feature__icon { background: var(--pop-orange); }
+html:root .feature-grid li:nth-child(3n) .feature__icon { background: var(--color-primary-soft); }
+
+html:root .step__number {
+  border: 2px solid var(--pop-ink);
+  background: var(--pop-orange);
+  color: var(--pop-ink);
+  font-family: var(--font-display);
+  box-shadow: 2px 2px 0 var(--pop-ink);
+}
+
+html:root .steps .step:nth-child(2) .step__number { background: var(--pop-lemon); }
+html:root .steps .step:nth-child(3) .step__number { background: var(--color-primary-soft); }
+
+html:root .brokers { border-color: var(--color-border); border-width: 2px; }
+
+html:root .cta__inner {
+  border: 2px solid var(--pop-ink);
+  background:
+    radial-gradient(circle at 92% 12%, var(--pop-lemon) 0 7rem, transparent 7.1rem),
+    radial-gradient(circle at 8% 100%, var(--pop-orange) 0 6rem, transparent 6.1rem),
+    var(--color-primary);
+  color: #FFFFFF;
+  box-shadow: var(--shadow-lg);
+}
+
+html:root .cta__inner .btn { color: var(--pop-ink); }
+html:root .cta__inner .cta__title { font-family: var(--font-display); }
+html:root .cta__text { opacity: 1; }
+
+html:root .auth__aside {
+  background-color: var(--color-primary);
+  background-image:
+    radial-gradient(circle at 85% 8%, var(--pop-lemon) 0 5rem, transparent 5.1rem),
+    radial-gradient(circle at 5% 96%, var(--pop-orange) 0 7rem, transparent 7.1rem);
+  color: #FFFFFF;
+  border-left: 2px solid var(--pop-ink);
+}
+
+html:root[data-theme="dark"] .auth__aside { background-color: #2A3BFF; color: #FFFFFF; border-left-color: var(--color-border); }
+html:root .auth__aside-title { font-family: var(--font-display); font-weight: 700; letter-spacing: -0.05em; }
+html:root .auth__preview { border: 2px solid var(--pop-ink); box-shadow: 5px 5px 0 var(--pop-ink); background: #FFFFFF; color: #111111; }
+html:root .auth__preview-label { color: #4A4F4C; }
+html:root .auth__preview-value { font-family: var(--font-display); color: #00774F; }
+html:root .auth__preview-line { stroke: var(--pop-orange); stroke-width: 4; }
+
+/* ---------------------------------------------------------------------------
+   Entrance: blocks pop in with a little overshoot, one after another
+   --------------------------------------------------------------------------- */
+
+@keyframes pop-in {
+  0%   { opacity: 0; transform: translateY(26px) rotate(-1.5deg) scale(0.94); }
+  60%  { opacity: 1; transform: translateY(-4px) rotate(0.4deg) scale(1.01); }
+  100% { opacity: 1; transform: none; }
+}
+
+html:root .hero__inner > *,
+html:root .hero .preview,
+html:root .auth__main > *,
+html:root .auth__aside-inner > *,
+html:root .trade-log > *,
+html:root .add-trade > *,
+html:root .legal-heading,
+html:root .contact-heading,
+html:root .contact > * {
+  animation: pop-in 560ms cubic-bezier(0.3, 1.3, 0.5, 1) backwards;
+}
+
+html:root .hero__inner > :nth-child(1), html:root .auth__main > :nth-child(1), html:root .trade-log > :nth-child(1) { animation-delay: 40ms; }
+html:root .hero__inner > :nth-child(2), html:root .auth__main > :nth-child(2), html:root .trade-log > :nth-child(2) { animation-delay: 130ms; }
+html:root .hero__inner > :nth-child(3), html:root .auth__main > :nth-child(3), html:root .trade-log > :nth-child(3) { animation-delay: 220ms; }
+html:root .hero__inner > :nth-child(4), html:root .auth__main > :nth-child(4), html:root .trade-log > :nth-child(4) { animation-delay: 310ms; }
+html:root .hero .preview, html:root .auth__aside-inner > :nth-child(n+2) { animation-delay: 420ms; }
+
+/* The rotated badge needs its tilt kept after the entrance finishes. */
+html:root .hero__badge { animation-name: pop-in-badge; }
+@keyframes pop-in-badge {
+  0%   { opacity: 0; transform: translateY(26px) rotate(-8deg) scale(0.9); }
+  100% { opacity: 1; transform: rotate(-2.5deg); }
+}
+
+/* Sort buttons and the avatar inherit readable colors on the ink / lemon blocks. */
+html:root .data-table th .sort-btn { color: inherit; }
+html:root .avatar-btn { border: 2px solid var(--pop-ink); background: var(--pop-orange); color: var(--pop-ink); }
+html:root[data-theme="dark"] .avatar-btn { border-color: var(--color-border); }
