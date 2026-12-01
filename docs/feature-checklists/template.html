@@ -1,0 +1,203 @@
+<title>TradeLab Feature Checklists</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Schibsted+Grotesk:wght@400;500;600;700;800&family=Unbounded:wght@500;700;800&display=swap">
+<style>
+/* Layout: report cover + status ledger on the index; each page is a bordered report sheet with a title band and a checklist ledger.
+   Look follows the product's Pop Market theme: mint paper, ink outlines, hard offset shadows, cobalt / tangerine / lemon blocks. */
+:root{
+  --paper:#D3F0DF; --sheet:#FFFFFF; --sheet-2:#EEF9F2; --ink:#111111; --ink-2:#2B2B2B; --muted:#44504A;
+  --cobalt:#2A3BFF; --cobalt-soft:#DDE0FF; --orange:#FF5A1F; --lemon:#FFE24A; --gain:#00774F; --gain-soft:#C5F3DC; --loss:#CF2A14;
+  --on-cobalt:#FFFFFF; --dot:rgba(17,17,17,.13); --shadow:#111111;
+  --display:"Unbounded","Arial Black",sans-serif; --sans:"Schibsted Grotesk","Helvetica Neue",Helvetica,sans-serif; --mono:"DM Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --paper:#0C0D0C; --sheet:#171917; --sheet-2:#202320; --ink:#F4F4EE; --ink-2:#DADAD2; --muted:#A3AAA4;
+  --cobalt:#6C79FF; --cobalt-soft:#222659; --orange:#FF6B35; --lemon:#FFE24A; --gain:#4BE0A2; --gain-soft:#12362A; --loss:#FF7A63;
+  --on-cobalt:#0C0D0C; --dot:rgba(255,255,255,.08); --shadow:#FF6B35; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --paper:#0C0D0C; --sheet:#171917; --sheet-2:#202320; --ink:#F4F4EE; --ink-2:#DADAD2; --muted:#A3AAA4;
+  --cobalt:#6C79FF; --cobalt-soft:#222659; --orange:#FF6B35; --lemon:#FFE24A; --gain:#4BE0A2; --gain-soft:#12362A; --loss:#FF7A63;
+  --on-cobalt:#0C0D0C; --dot:rgba(255,255,255,.08); --shadow:#FF6B35; color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:450 16px/1.55 var(--sans);
+  background-image:radial-gradient(var(--dot) 1.2px,transparent 1.3px);background-size:14px 14px;
+  padding-inline:max(16px,env(safe-area-inset-left,0px)) max(16px,env(safe-area-inset-right,0px));padding-block:20px 72px}
+.wrap{max-width:1040px;margin:0 auto}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--cobalt);outline-offset:2px}
+.mono{font-family:var(--mono)}
+/* top bar */
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:22px}
+.brand{font:800 15px/1 var(--display);text-decoration:none;margin-right:auto;display:flex;align-items:center;gap:8px;letter-spacing:-.02em}
+.brand i{width:14px;height:14px;background:var(--orange);border:2px solid var(--ink);border-radius:50%;display:inline-block}
+.nav{display:flex;gap:6px;overflow-x:auto;max-width:100%;padding:3px 3px 8px;margin:-3px}
+.nav a{white-space:nowrap;text-decoration:none;font:600 13px/1 var(--sans);border:2px solid var(--ink);border-radius:999px;padding:8px 12px;background:var(--sheet)}
+.nav a[aria-current="page"]{background:var(--ink);color:var(--paper)}
+/* cover */
+.cover{border:2.5px solid var(--ink);border-radius:22px;background:var(--lemon);color:#111;box-shadow:7px 7px 0 var(--shadow);padding:clamp(22px,5vw,48px)}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase}
+.cover h1{font:800 clamp(2rem,6.5vw,4.2rem)/1 var(--display);letter-spacing:-.04em;margin:14px 0 14px;text-wrap:balance}
+.cover p{max-width:56ch;margin:0;font-size:1.05rem;color:#222}
+.asof{margin-top:20px;font:500 12px/1.6 var(--mono);color:#222}
+/* tiles */
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin:26px 0}
+.tile{border:2.5px solid var(--ink);border-radius:16px;background:var(--sheet);padding:14px 16px;box-shadow:4px 4px 0 var(--shadow)}
+.tile b{display:block;font:800 clamp(1.8rem,5vw,2.4rem)/1 var(--display);letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.tile span{display:block;margin-top:8px;font:600 13px/1.3 var(--sans)}
+.tile small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+/* progress bar */
+.meter{display:flex;height:22px;border:2.5px solid var(--ink);border-radius:999px;overflow:hidden;background:var(--sheet)}
+.meter i{display:block;height:100%}
+.meter.sm{height:12px;border-width:2px}
+.legend{display:flex;flex-wrap:wrap;gap:8px 16px;margin:12px 0 0;padding:0;list-style:none;font-size:13px}
+.legend li{display:flex;gap:7px;align-items:center}
+.sw{width:12px;height:12px;border:2px solid var(--ink);border-radius:3px;display:inline-block;flex:none}
+/* status colors */
+.s-built{--c:var(--gain)} .s-ui{--c:var(--cobalt)} .s-progress{--c:var(--orange)} .s-planned{--c:var(--lemon)} .s-later{--c:var(--sheet-2)} .s-removed{--c:var(--loss)}
+.sw,.meter i{background:var(--c)}
+/* section heading */
+h2.sec{font:800 clamp(1.1rem,3vw,1.5rem)/1.1 var(--display);letter-spacing:-.03em;margin:44px 0 16px}
+/* index table of pages */
+.group{margin:0 0 6px;font:500 12px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-top:26px}
+.rows{display:grid;gap:12px;margin-top:10px}
+.row{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto;gap:6px 18px;align-items:center;text-decoration:none;border:2.5px solid var(--ink);border-radius:16px;background:var(--sheet);padding:14px 18px;box-shadow:4px 4px 0 var(--shadow);transition:transform .12s,box-shadow .12s}
+.row:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--shadow)}
+.row h3{margin:0;font:700 17px/1.2 var(--sans)}
+.row .route{font:400 12px/1.4 var(--mono);color:var(--muted)}
+.row .cnt{font:500 12px/1 var(--mono);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.tag{display:inline-block;font:600 11px/1 var(--sans);padding:4px 8px;border:2px solid var(--ink);border-radius:999px;background:var(--lemon);color:#111;margin-left:8px;vertical-align:2px}
+@media(max-width:640px){.row{grid-template-columns:1fr}.row .cnt{text-align:left}}
+/* report page */
+.sheet{border:2.5px solid var(--ink);border-radius:22px;background:var(--sheet);box-shadow:7px 7px 0 var(--shadow);overflow:hidden}
+.band{background:var(--cobalt);color:var(--on-cobalt);padding:clamp(20px,4vw,38px);border-bottom:2.5px solid var(--ink);position:relative}
+.band .eyebrow{opacity:.9}
+.band h1{font:800 clamp(1.9rem,6vw,3.6rem)/1 var(--display);letter-spacing:-.04em;margin:14px 0 12px;text-wrap:balance}
+.band p{margin:0;max-width:62ch;font-size:1.02rem}
+.band .route{display:inline-block;margin-top:16px;font:500 13px/1 var(--mono);border:2px solid currentColor;border-radius:8px;padding:6px 9px}
+.band .src{margin-top:14px;font:400 12px/1.5 var(--mono);opacity:.9;max-width:80ch}
+.proposed{background:var(--lemon);color:#111;border-bottom:2.5px solid var(--ink);padding:12px clamp(20px,4vw,38px);font-size:14px;font-weight:600}
+.summary{padding:clamp(18px,3vw,28px) clamp(20px,4vw,38px);border-bottom:2.5px solid var(--ink);background:var(--sheet-2)}
+.summary .top{display:flex;flex-wrap:wrap;gap:6px 20px;align-items:baseline;justify-content:space-between;margin-bottom:12px}
+.summary .top b{font:800 1.5rem/1 var(--display);letter-spacing:-.04em}
+.summary .top span{font:500 13px/1.3 var(--mono);color:var(--muted)}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.chip{font:600 13px/1 var(--sans);border:2px solid var(--ink);border-radius:999px;padding:8px 12px;background:var(--sheet);color:var(--ink);cursor:pointer;display:flex;gap:7px;align-items:center}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+.chip .n{font-family:var(--mono);font-weight:500}
+.body{padding:clamp(6px,2vw,14px) clamp(20px,4vw,38px) clamp(20px,3vw,32px)}
+.body h2{font:700 13px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;margin:30px 0 4px;display:flex;gap:10px;align-items:center}
+.body h2::after{content:"";height:2px;background:var(--ink);flex:1}
+.item{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:4px 14px;padding:16px 0;border-bottom:1.5px dashed color-mix(in srgb,var(--ink) 35%,transparent)}
+.item:last-child{border-bottom:0}
+.box{width:24px;height:24px;border:2.5px solid var(--ink);border-radius:7px;display:grid;place-items:center;margin-top:1px;font:800 14px/1 var(--sans);background:var(--sheet);position:relative;overflow:hidden}
+.box.built{background:var(--gain);color:#fff}
+.box.ui::before{content:"";position:absolute;inset:0 50% 0 0;background:var(--cobalt)}
+.box.removed{background:var(--loss);color:#fff}
+.box.later{border-style:dashed}
+.item h3{margin:0;font:700 16px/1.3 var(--sans)}
+.item.removed h3{text-decoration:line-through}
+.item p{margin:4px 0 0;color:var(--ink-2);font-size:15px;max-width:68ch}
+.note{margin-top:8px!important;font:400 12.5px/1.5 var(--mono)!important;color:var(--muted)!important;padding-left:10px;border-left:3px solid var(--c)}
+.pill{align-self:start;white-space:nowrap;font:700 12px/1 var(--sans);padding:7px 11px 7px 9px;border:2px solid var(--ink);border-radius:999px;background:var(--c);display:flex;gap:7px;align-items:center;color:#111}
+.pill.s-built,.pill.s-removed{color:#fff}
+:root[data-theme="dark"] .pill.s-built,:root[data-theme="dark"] .pill.s-removed,:root[data-theme="dark"] .pill.s-ui{color:#0C0D0C}
+.pill.s-ui{color:#fff}
+.pill.s-later{color:var(--ink);border-style:dashed}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .pill.s-built,:root:not([data-theme="light"]) .pill.s-removed,:root:not([data-theme="light"]) .pill.s-ui{color:#0C0D0C}}
+@media(max-width:560px){.item{grid-template-columns:28px minmax(0,1fr)}.item .pill{grid-column:2;justify-self:start;margin-top:6px}}
+.empty{padding:26px 0;color:var(--muted)}
+/* how to update */
+.prose{max-width:70ch}
+.prose h3{font:700 18px/1.3 var(--sans);margin:28px 0 6px}
+.prose ol,.prose ul{padding-left:1.2em}
+.prose li{margin:6px 0}
+code,pre{font-family:var(--mono);font-size:13px}
+code{background:var(--sheet-2);border:1.5px solid var(--ink);border-radius:5px;padding:1px 5px}
+pre{background:var(--ink);color:var(--paper);border-radius:12px;padding:14px;overflow-x:auto;border:2px solid var(--ink)}
+.defs{display:grid;gap:10px;margin:14px 0 0;padding:0;list-style:none}
+.defs li{display:flex;gap:12px;align-items:flex-start}
+.foot{margin-top:46px;font:400 12px/1.6 var(--mono);color:var(--muted)}
+.themebtn{font:600 13px/1 var(--sans);border:2px solid var(--ink);background:var(--sheet);color:var(--ink);border-radius:999px;padding:8px 12px;cursor:pointer}
+@media(prefers-reduced-motion:no-preference){
+  .cover,.tile,.row,.sheet{animation:rise .5s both cubic-bezier(.2,.7,.2,1)}
+  .tile:nth-child(2){animation-delay:.05s}.tile:nth-child(3){animation-delay:.1s}.tile:nth-child(4){animation-delay:.15s}.tile:nth-child(5){animation-delay:.2s}
+  @keyframes rise{from{opacity:.001;transform:translateY(10px)}to{opacity:1;transform:none}}}
+</style>
+<div class="wrap" id="app"></div>
+<script id="data" type="application/json">/*DATA*/</script>
+<script>
+(function(){
+var D=JSON.parse(document.getElementById('data').textContent);
+var ST=D.meta.statuses, SMAP={}; ST.forEach(function(s){SMAP[s.key]=s});
+var GLYPH={built:'✓',ui:'',progress:'…',planned:'',later:'',removed:'✕'};
+var app=document.getElementById('app');
+var activeFilter='all';
+function e(h){return String(h).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function feats(p){var a=[];p.sections.forEach(function(s){s.features.forEach(function(f){a.push(f)})});return a}
+function tally(list){var t={};ST.forEach(function(s){t[s.key]=0});list.forEach(function(f){t[f.status]++});return t}
+function meter(t,total,cls){return '<div class="meter '+(cls||'')+'" role="img" aria-label="'+ST.map(function(s){return t[s.key]+' '+s.label}).join(', ')+'">'+ST.map(function(s){return t[s.key]?'<i class="s-'+s.key+'" style="width:'+(t[s.key]/total*100)+'%"></i>':''}).join('')+'</div>'}
+function legend(t){return '<ul class="legend">'+ST.map(function(s){return '<li><span class="sw s-'+s.key+'"></span>'+s.label+(t?' <span class="mono">'+t[s.key]+'</span>':'')+'</li>'}).join('')+'</ul>'}
+function pillHTML(k){return '<span class="pill s-'+k+'">'+SMAP[k].label+'</span>'}
+function topbar(route){
+  var links=[['','Overview']].concat(D.pages.map(function(p){return ['p-'+p.id,p.name]})).concat([['how-to-update','How to update']]);
+  return '<div class="bar"><a class="brand" href="#"><i></i>TradeLab</a><button class="themebtn" id="tb" type="button">Light / dark</button></div>'+
+   '<nav class="nav" aria-label="Pages">'+links.map(function(l){return '<a href="#'+l[0]+'"'+(l[0]===route?' aria-current="page"':'')+'>'+e(l[1])+'</a>'}).join('')+'</nav>'}
+function index(){
+  var all=[];D.pages.forEach(function(p){all=all.concat(feats(p))});var t=tally(all),n=all.length;
+  var real=D.pages.filter(function(p){return !p.proposed});
+  var built=0;real.forEach(function(p){built+=tally(feats(p)).built});
+  var groups=[],seen={};D.pages.forEach(function(p){if(!seen[p.group]){seen[p.group]=1;groups.push(p.group)}});
+  var h='<header class="cover"><div class="eyebrow">Stakeholder report · Feature checklists</div><h1>TradeLab: what is built, what is next</h1><p>One checklist for every page a user sees. Each feature has a plain description and a status beside it, so any new feature can be added and tracked in the same place.</p><div class="asof">Status as of '+e(D.meta.asOf)+' · '+e(D.meta.basis)+'</div></header>';
+  h+='<div class="tiles"><div class="tile"><b>'+D.pages.length+'</b><span>Pages tracked</span><small>'+real.length+' exist, '+(D.pages.length-real.length)+' proposed</small></div><div class="tile"><b>'+n+'</b><span>Features listed</span></div><div class="tile"><b>'+t.built+'</b><span>Built and working</span></div><div class="tile"><b>'+t.ui+'</b><span>Screens built, not connected</span><small>sample data today</small></div><div class="tile"><b>'+(t.planned+t.later)+'</b><span>Planned or later</span></div></div>';
+  h+=meter(t,n)+legend(t);
+  h+='<h2 class="sec">Pages</h2>';
+  groups.forEach(function(g){
+    h+='<div class="group">'+e(g)+'</div><div class="rows">';
+    D.pages.filter(function(p){return p.group===g}).forEach(function(p){
+      var f=feats(p),pt=tally(f);
+      h+='<a class="row" href="#p-'+p.id+'"><div><h3>'+e(p.name)+(p.proposed?'<span class="tag">Proposed</span>':'')+'</h3><div class="route">'+e(p.route)+'</div></div><div>'+meter(pt,f.length,'sm')+'</div><div class="cnt">'+pt.built+' built · '+pt.ui+' ui · '+(pt.planned+pt.later+pt.progress)+' to do</div></a>'});
+    h+='</div>'});
+  h+='<h2 class="sec">How to read the statuses</h2><ul class="defs">'+ST.map(function(s){return '<li>'+pillHTML(s.key)+'<span>'+e(s.def)+'</span></li>'}).join('')+'</ul>';
+  h+='<p class="foot">The Trade log, Add trade and Import screens are fully designed and checked in the browser, but their final connection to the server is not built yet. They show sample data or say so when you press Save or Send. That is why many features read “UI only” rather than “Built”.</p>';
+  return h}
+function page(p){
+  var f=feats(p),t=tally(f),n=f.length;
+  var h='<article class="sheet"><header class="band"><div class="eyebrow">'+e(p.group)+' · Feature checklist</div><h1>'+e(p.name)+'</h1><p>'+e(p.purpose)+'</p><span class="route">'+e(p.route)+'</span>'+(p.source?'<p class="src">Sources: '+e(p.source)+'</p>':'')+'</header>';
+  if(p.proposed)h+='<div class="proposed">Proposed page. It does not exist yet, and the features below are suggestions to confirm before anything is built.</div>';
+  h+='<section class="summary"><div class="top"><b>'+t.built+' of '+n+' built</b><span>'+t.ui+' screens built, not connected · '+(t.planned+t.later+t.progress)+' still to do'+(t.removed?' · '+t.removed+' removed':'')+'</span></div>'+meter(t,n)+
+   '<div class="filters" role="group" aria-label="Filter by status"><button class="chip" type="button" data-f="all" aria-pressed="'+(activeFilter==='all')+'">All <span class="n">'+n+'</span></button>'+
+   ST.filter(function(s){return t[s.key]}).map(function(s){return '<button class="chip" type="button" data-f="'+s.key+'" aria-pressed="'+(activeFilter===s.key)+'"><span class="sw s-'+s.key+'"></span>'+s.label+' <span class="n">'+t[s.key]+'</span></button>'}).join('')+'</div></section><div class="body">';
+  var c=0;
+  p.sections.forEach(function(s){
+    var items=s.features.filter(function(x){return activeFilter==='all'||x.status===activeFilter});
+    if(!items.length)return;
+    h+='<h2>'+e(s.title)+'</h2>';
+    items.forEach(function(x){c++;
+      h+='<div class="item s-'+x.status+(x.status==='removed'?' removed':'')+'"><span class="box '+x.status+'" aria-hidden="true">'+GLYPH[x.status]+'</span><div><h3>'+e(x.name)+'</h3><p>'+e(x.desc)+'</p>'+(x.note?'<p class="note">'+e(x.note)+'</p>':'')+'</div>'+pillHTML(x.status)+'</div>'});
+  });
+  if(!c)h+='<p class="empty">No features with this status on this page.</p>';
+  return h+'</div></article><p class="foot">Status as of '+e(D.meta.asOf)+' · '+e(D.meta.basis)+'</p>'}
+function howto(){
+  return '<article class="sheet"><header class="band"><div class="eyebrow">Process</div><h1>How these checklists are kept up to date</h1><p>Every feature lives in one data file. The reports are rebuilt from it, so a status change is a one-line edit.</p></header><div class="body prose">'+
+  '<h3>When to update</h3><ul><li><b>A new feature is proposed:</b> run the grill-me conversation first so the goal is clear, then add it here with status <i>Planned</i>.</li><li><b>Work starts:</b> change it to <i>In progress</i>.</li><li><b>It ships and works:</b> change it to <i>Built</i>. If the screen works but still runs on sample data, use <i>UI only</i> until it is connected.</li><li><b>A feature is dropped:</b> change it to <i>Removed</i>. Keep the entry so the record shows it existed.</li><li><b>A new page:</b> add it to the page list, with every feature on it.</li></ul>'+
+  '<h3>How an update is made</h3><ol><li>Open <code>docs/feature-checklists/features.json</code> in the repository.</li><li>Find the page and the feature. Change its <code>status</code>, or add an entry with a <code>name</code>, <code>desc</code> and <code>status</code>.</li><li>Run <code>python3 docs/feature-checklists/build.py</code>. It rewrites <code>feature-checklists.html</code>; counts, progress bars and the overview update by themselves. Open that file in any browser, or ask Claude to republish the shared link.</li></ol>'+
+  '<pre>{ "name": "Ticker price",\n  "desc": "Live last price shown beside the symbol.",\n  "status": "planned",\n  "note": "optional detail" }</pre>'+
+  '<h3>The honesty rule</h3><p>A feature is marked <i>Built</i> only if it can be used in the app today. Each status change is checked against the code, not remembered.</p>'+
+  '<h3>Statuses</h3><ul class="defs">'+ST.map(function(s){return '<li>'+pillHTML(s.key)+'<span>'+e(s.def)+'</span></li>'}).join('')+'</ul></div></article>'}
+function render(){
+  var r=location.hash.replace('#','')||'';
+  var h;
+  if(r.indexOf('p-')===0){var p=D.pages.filter(function(x){return 'p-'+x.id===r})[0];if(p){h=topbar(r)+page(p)}else{r='';h=topbar('')+index()}}
+  else if(r==='how-to-update')h=topbar(r)+howto();
+  else{r='';h=topbar('')+index()}
+  app.innerHTML=h;
+  var tb=document.getElementById('tb');
+  tb.onclick=function(){var d=document.documentElement,cur=d.getAttribute('data-theme');var dark=cur?cur==='dark':matchMedia('(prefers-color-scheme: dark)').matches;d.setAttribute('data-theme',dark?'light':'dark')};
+  app.querySelectorAll('[data-f]').forEach(function(b){b.onclick=function(){activeFilter=b.getAttribute('data-f');var y=scrollY;render();scrollTo(0,y)}});
+}
+window.addEventListener('hashchange',function(){activeFilter='all';render();scrollTo(0,0)});
+render();
+})();
+</script>
