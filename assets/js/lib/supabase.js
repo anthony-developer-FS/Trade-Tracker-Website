@@ -63,14 +63,28 @@
       return 'The Supabase library did not load. Check your internet connection.';
     }
     if (!config) {
-      return 'Supabase is not configured. Copy assets/js/config.example.js to assets/js/config.js and add your project URL and anon key.';
+      return 'Supabase is not configured. Open assets/js/config.js and add your project URL and anon key.';
     }
     if (!config.supabaseUrl || !config.supabaseAnonKey ||
         config.supabaseUrl.indexOf('YOUR-PROJECT-REF') !== -1 ||
         config.supabaseAnonKey.indexOf('YOUR-') === 0) {
       return 'assets/js/config.js still has the placeholder values. Add your Supabase project URL and anon key.';
     }
+    if (isSecretKey(config.supabaseAnonKey)) {
+      return 'assets/js/config.js contains a secret/service_role key. Remove it now and use the anon (publishable) key instead. Rotate the leaked key in Supabase.';
+    }
     return null;
+  }
+
+  // The service_role JWT and the sb_secret_ keys must never reach a browser.
+  function isSecretKey(key) {
+    if (/^sb_secret_/.test(key)) return true;
+    try {
+      var part = key.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+      return JSON.parse(atob(part)).role === 'service_role';
+    } catch (e) {
+      return false;
+    }
   }
 
   var config = window.TRADELAB_CONFIG;
