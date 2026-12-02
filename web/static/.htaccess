@@ -1,0 +1,20 @@
+# Used by Apache/LiteSpeed hosting (Hostinger). Ignored by GitHub Pages.
+# Prerendered pages are folders (login/index.html); unknown paths fall back to the SPA shell.
+Options -MultiViews
+RewriteEngine On
+
+# Force HTTPS
+RewriteCond %{HTTPS} off
+RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+# Anything else: SPA fallback (served with 200 so client-side routes work)
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteCond %{REQUEST_URI} !^/legacy/
+RewriteRule ^ /404.html [L]
+
+<IfModule mod_headers.c>
+  <FilesMatch "\.(js|css|woff2?|svg|png|webp)$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+</IfModule>
