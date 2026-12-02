@@ -44,6 +44,7 @@ assets/
 design/mockups/               The five design directions
 docs/database/                Database schema docs
 docs/features/                Feature specs and build order (start with mvp-trade-pages.md)
+docs/feature-checklists/      Per-page feature checklist report and its source data
 supabase/                     Migrations and tests
 ```
 
