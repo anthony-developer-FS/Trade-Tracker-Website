@@ -1,0 +1,119 @@
+name: Build and deploy
+
+# Day-to-day work goes into `develop` and does NOT run this workflow (saves build minutes).
+# PRs into main: build + type check only.
+# Push to main (merging develop into main): build, then deploy to GitHub Pages.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      # Public values only (safe in a browser; row level security protects the data).
+      # Override with repository variables of the same names if the project changes.
+      PUBLIC_SUPABASE_URL: ${{ vars.PUBLIC_SUPABASE_URL || 'https://ifegwziryhucjohgqxml.supabase.co' }}
+      PUBLIC_SUPABASE_ANON_KEY: ${{ vars.PUBLIC_SUPABASE_ANON_KEY || 'sb_publishable_m6J6TQXQtQzlvdYtYKEaQw_kdJxyC0F' }}
+      # Project site lives at https://<user>.github.io/<repo>/
+      BASE_PATH: /${{ github.event.repository.name }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install
+        working-directory: web
+        run: npm ci
+
+      - name: Type check
+        working-directory: web
+        run: npm run check
+
+      - name: Build
+        working-directory: web
+        run: npm run build
+
+      - name: Assemble site (new site at the root, original HTML site under /legacy/)
+        run: |
+          mkdir -p _site/legacy
+          cp -r web/build/. _site/
+          cp -r app assets *.html favicon.ico _site/legacy/
+          touch _site/.nojekyll
+
+      - uses: actions/upload-pages-artifact@v3
+        if: github.event_name != 'pull_request'
+        with:
+          path: _site
+
+  deploy:
+    if: github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
+
+  # Publishes the same site, built for the root of its own domain, to the `deploy`
+  # branch. Hostinger watches that branch (static Git auto-deploy) and serves it at
+  # https://trade-lab.net. Uses only the built-in GITHUB_TOKEN; no secrets needed.
+  hostinger:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      PUBLIC_SUPABASE_URL: ${{ vars.PUBLIC_SUPABASE_URL || 'https://ifegwziryhucjohgqxml.supabase.co' }}
+      PUBLIC_SUPABASE_ANON_KEY: ${{ vars.PUBLIC_SUPABASE_ANON_KEY || 'sb_publishable_m6J6TQXQtQzlvdYtYKEaQw_kdJxyC0F' }}
+      BASE_PATH: ''
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Build for the custom domain (root path)
+        working-directory: web
+        run: |
+          npm ci
+          npm run build
+
+      - name: Assemble site
+        run: |
+          mkdir -p _site/legacy
+          cp -r web/build/. _site/
+          cp -r app assets *.html favicon.ico _site/legacy/
+          cp web/static/.htaccess _site/.htaccess
+
+      - name: Push to deploy branch
+        working-directory: _site
+        run: |
+          git init -q -b deploy
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Deploy ${GITHUB_SHA}"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" deploy
