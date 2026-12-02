@@ -40,7 +40,15 @@ anywhere in the repo or its git history. `config.js` currently holds placeholder
 ## Known limits (fine for launch, worth watching)
 
 - Any signed-in user can add rows to the shared `instruments` table via `get_or_create_instrument`.
-  A bad actor could pad it with junk symbols. Add a per-user rate limit if this shows up.
+  Since Dec 2026 the function validates every argument (symbol format and length, option fields, currency,
+  exchange) and takes multipliers and underlyings from the database, so one user cannot change how
+  another user's trades are priced. The one input still trusted is the multiplier for a futures root
+  missing from `futures_specs`. Padding the table with many valid-looking symbols is still possible: add a
+  per-user daily creation cap (needs a `created_by` column) if this shows up.
+- Screenshot and import file counts are not limited in the database. The storage policy only limits each
+  user to their own folder and 10 MB / 20 MB per file, so a plan cap (for example 5 screenshots on free)
+  enforced only in the browser can be bypassed. Enforce it with a trigger on `trade_attachments` driven by
+  `plans.limits`, like the trade list limit.
 - Browser sessions live in `localStorage`, so any cross-site scripting bug would expose them. Keep
   user text out of `innerHTML`; use `textContent`. Consider a Content-Security-Policy header once the
   site moves off GitHub Pages (Pages cannot set headers).

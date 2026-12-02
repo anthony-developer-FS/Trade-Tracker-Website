@@ -28,6 +28,7 @@ declare
   v_stock   uuid;
   v_option  uuid;
   v_future  uuid;
+  v_unlisted uuid;
   v_trade   uuid;
   v_t       public.trades%rowtype;
   v_list1   uuid;
@@ -50,6 +51,36 @@ begin
   v_future := public.get_or_create_instrument('future', 'ESZ6');
   assert (select underlying_symbol from public.instruments where id = v_future) = 'ES', 'futures root';
   assert (select multiplier from public.instruments where id = v_future) = 50, 'futures multiplier from specs';
+
+  -- Hardening: shared instruments can't be poisoned or padded by one user.
+  assert public.get_or_create_instrument('stock', 'MSFT', 'WRONG', null, null, null, 1000) is not null, 'stock created';
+  assert (select multiplier from public.instruments where symbol = 'MSFT') = 1, 'caller multiplier ignored for stocks';
+  assert (select underlying_symbol from public.instruments where symbol = 'MSFT') = 'MSFT', 'caller underlying ignored for stocks';
+  assert public.get_or_create_instrument('future', 'ESZ6', null, null, null, null, 9999) = v_future, 'existing future reused';
+  assert (select multiplier from public.instruments where id = v_future) = 50, 'futures spec beats caller multiplier';
+  v_unlisted := public.get_or_create_instrument('future', 'ZZZ6', null, null, null, null, 25);
+  assert (select multiplier from public.instruments where id = v_unlisted) = 25,
+    'unlisted futures root accepts a bounded caller multiplier';
+  begin
+    perform public.get_or_create_instrument('future', 'QQQ6');
+    assert false, 'unknown futures root without multiplier should fail';
+  exception when sqlstate '22023' then null;
+  end;
+  begin
+    perform public.get_or_create_instrument('stock', 'BAD<script>');
+    assert false, 'bad symbol characters should fail';
+  exception when sqlstate '22023' then null;
+  end;
+  begin
+    perform public.get_or_create_instrument('stock', repeat('A', 41));
+    assert false, 'oversized symbol should fail';
+  exception when sqlstate '22023' then null;
+  end;
+  begin
+    perform public.get_or_create_instrument('forex', 'EURUSD');
+    assert false, 'unknown market should fail';
+  exception when sqlstate '22023' then null;
+  end;
 
   -- Stock: scale in twice, exit once. Avg entry 11, exit 13, fees 3.
   insert into public.trades (instrument_id, direction, broker_account_id) values (v_stock, 'long', v_account) returning id into v_trade;
