@@ -231,6 +231,43 @@ begin
   assert not exists (select 1 from public.trades where notes = 'hacked'), 'cross-user update blocked';
 end $$;
 
+
+-- ---------------------------------------------------------------------------
+-- Screenshot limits (free plan: 5 in total). Rows and files are both capped.
+-- ---------------------------------------------------------------------------
+set local role authenticated;
+do $$ begin perform set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000a', true); end $$;
+
+do $$
+declare
+  v_trade uuid;
+  v_uid   text := '00000000-0000-0000-0000-00000000000a';
+  i       int;
+begin
+  select id into v_trade from public.trades limit 1;
+  for i in 1..5 loop
+    insert into public.trade_attachments (trade_id, storage_path) values (v_trade, v_uid || '/t/' || i || '.png');
+    insert into storage.objects (bucket_id, name) values ('trade-attachments', v_uid || '/' || v_trade || '/' || i || '.png');
+  end loop;
+  begin
+    insert into public.trade_attachments (trade_id, storage_path) values (v_trade, v_uid || '/t/6.png');
+    assert false, 'sixth screenshot row should be refused';
+  exception when sqlstate 'P0001' then null;
+  end;
+  begin
+    insert into storage.objects (bucket_id, name) values ('trade-attachments', v_uid || '/' || v_trade || '/6.png');
+    assert false, 'sixth screenshot file should be refused';
+  exception when insufficient_privilege then null;
+  end;
+  -- Other buckets are not affected.
+  insert into storage.objects (bucket_id, name) values ('imports', v_uid || '/file.csv');
+  -- Deleting frees a slot.
+  delete from public.trade_attachments where storage_path = v_uid || '/t/1.png';
+  insert into public.trade_attachments (trade_id, storage_path) values (v_trade, v_uid || '/t/7.png');
+end $$;
+
+reset role;
+
 rollback;
 
 \echo 'Smoke test passed'
