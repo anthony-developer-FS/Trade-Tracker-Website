@@ -289,6 +289,35 @@ end $$;
 
 reset role;
 
+
+-- ---------------------------------------------------------------------------
+-- Trade cap. Lower the free limit to Alice's current count (as the table
+-- owner), then check the next trade is refused.
+-- ---------------------------------------------------------------------------
+update public.plans
+   set limits = limits || jsonb_build_object(
+     'max_trades', (select count(*) from public.trades where user_id = '00000000-0000-0000-0000-00000000000a'))
+ where id = 'free';
+
+set local role authenticated;
+do $$ begin perform set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000a', true); end $$;
+
+do $$
+declare
+  v_inst uuid := (select id from public.instruments limit 1);
+begin
+  begin
+    insert into public.trades (instrument_id, direction) values (v_inst, 'long');
+    assert false, 'trade over the cap should be refused';
+  exception when sqlstate 'P0001' then null;
+  end;
+end $$;
+
+reset role;
+
+-- Put the free plan back to its normal limits.
+update public.plans set limits = limits - 'max_trades' where id = 'free';
+
 rollback;
 
 \echo 'Smoke test passed'
