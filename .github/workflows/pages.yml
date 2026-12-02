@@ -1,12 +1,13 @@
 name: Build and deploy
 
-# PRs into main or develop: build + type check only.
-# Push to main (e.g. merging develop into main): build, then deploy to GitHub Pages.
+# Day-to-day work goes into `develop` and does NOT run this workflow (saves build minutes).
+# PRs into main: build + type check only.
+# Push to main (merging develop into main): build, then deploy to GitHub Pages.
 on:
   push:
     branches: [main]
   pull_request:
-    branches: [main, develop]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
