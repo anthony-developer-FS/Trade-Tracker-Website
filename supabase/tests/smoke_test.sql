@@ -233,37 +233,58 @@ end $$;
 
 
 -- ---------------------------------------------------------------------------
--- Screenshot limits (free plan: 5 in total). Rows and files are both capped.
+-- Screenshot limits (free plan: 5 in total, 1 per trade). Rows and files are both capped.
 -- ---------------------------------------------------------------------------
 set local role authenticated;
 do $$ begin perform set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000a', true); end $$;
 
 do $$
 declare
-  v_trade uuid;
-  v_uid   text := '00000000-0000-0000-0000-00000000000a';
-  i       int;
+  v_inst   uuid := (select id from public.instruments limit 1);
+  v_trades uuid[] := '{}';
+  v_t      uuid;
+  v_uid    text := '00000000-0000-0000-0000-00000000000a';
+  i        int;
 begin
-  select id into v_trade from public.trades limit 1;
-  for i in 1..5 loop
-    insert into public.trade_attachments (trade_id, storage_path) values (v_trade, v_uid || '/t/' || i || '.png');
-    insert into storage.objects (bucket_id, name) values ('trade-attachments', v_uid || '/' || v_trade || '/' || i || '.png');
+  for i in 1..7 loop
+    insert into public.trades (instrument_id, direction) values (v_inst, 'long') returning id into v_t;
+    v_trades := v_trades || v_t;
   end loop;
+
+  for i in 1..5 loop
+    insert into public.trade_attachments (trade_id, storage_path) values (v_trades[i], v_uid || '/' || v_trades[i] || '/a.png');
+    insert into storage.objects (bucket_id, name) values ('trade-attachments', v_uid || '/' || v_trades[i] || '/a.png');
+  end loop;
+
+  -- 1 per trade: a second screenshot on the same trade is refused (row and file).
   begin
-    insert into public.trade_attachments (trade_id, storage_path) values (v_trade, v_uid || '/t/6.png');
+    insert into public.trade_attachments (trade_id, storage_path) values (v_trades[1], v_uid || '/' || v_trades[1] || '/b.png');
+    assert false, 'second screenshot on one trade should be refused';
+  exception when sqlstate 'P0001' then null;
+  end;
+  begin
+    insert into storage.objects (bucket_id, name) values ('trade-attachments', v_uid || '/' || v_trades[1] || '/b.png');
+    assert false, 'second screenshot file on one trade should be refused';
+  exception when insufficient_privilege then null;
+  end;
+
+  -- 5 in total: a sixth on a new trade is refused (row and file).
+  begin
+    insert into public.trade_attachments (trade_id, storage_path) values (v_trades[6], v_uid || '/' || v_trades[6] || '/a.png');
     assert false, 'sixth screenshot row should be refused';
   exception when sqlstate 'P0001' then null;
   end;
   begin
-    insert into storage.objects (bucket_id, name) values ('trade-attachments', v_uid || '/' || v_trade || '/6.png');
+    insert into storage.objects (bucket_id, name) values ('trade-attachments', v_uid || '/' || v_trades[6] || '/a.png');
     assert false, 'sixth screenshot file should be refused';
   exception when insufficient_privilege then null;
   end;
+
   -- Other buckets are not affected.
   insert into storage.objects (bucket_id, name) values ('imports', v_uid || '/file.csv');
   -- Deleting frees a slot.
-  delete from public.trade_attachments where storage_path = v_uid || '/t/1.png';
-  insert into public.trade_attachments (trade_id, storage_path) values (v_trade, v_uid || '/t/7.png');
+  delete from public.trade_attachments where trade_id = v_trades[1];
+  insert into public.trade_attachments (trade_id, storage_path) values (v_trades[6], v_uid || '/' || v_trades[6] || '/a.png');
 end $$;
 
 reset role;
