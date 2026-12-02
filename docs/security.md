@@ -40,10 +40,34 @@ anywhere in the repo or its git history. `config.js` currently holds placeholder
 ## Known limits (fine for launch, worth watching)
 
 - Any signed-in user can add rows to the shared `instruments` table via `get_or_create_instrument`.
-  A bad actor could pad it with junk symbols. Add a per-user rate limit if this shows up.
+  Since Dec 2026 the function validates every argument (symbol format and length, option fields, currency,
+  exchange) and takes multipliers and underlyings from the database, so one user cannot change how
+  another user's trades are priced. The one input still trusted is the multiplier for a futures root
+  missing from `futures_specs`. Padding the table with many valid-looking symbols is still possible: add a
+  per-user daily creation cap (needs a `created_by` column) if this shows up.
 - Browser sessions live in `localStorage`, so any cross-site scripting bug would expose them. Keep
   user text out of `innerHTML`; use `textContent`. Consider a Content-Security-Policy header once the
   site moves off GitHub Pages (Pages cannot set headers).
+
+## Plan limits enforced in the database (port these when the backend takes over)
+
+Limits live in `plans.limits` (JSON). A missing key or null means unlimited. Changing a number is a data
+change; the enforcement is in these triggers and policies, which the backend should reproduce or keep.
+
+| Limit key | Free plan | Enforced by | Error |
+| --- | --- | --- | --- |
+| `max_trade_lists` | 2 | trigger `trade_lists_enforce_limit` (`enforce_trade_list_limit`) | `P0001`, hint `trade_list_limit_reached` |
+| `max_screenshots_total` | 5 | trigger `trade_attachments_enforce_limit` (`enforce_attachment_limit`) and storage policy "Screenshot uploads respect the plan limit" (`private.can_store_screenshot`) | `P0001`, hint `screenshot_limit_reached`; upload refused with a permission error |
+| `max_screenshots_per_trade` | 1 | same trigger and policy | same |
+
+- Decided Dec 2026: free users get 5 screenshots in total and at most 1 per trade.
+- Not yet enforced in the database: the 150-trade free cap. It is enforced in the front end for now; the
+  backend must enforce it (count of the user's trades against a `max_trades` limit, ideally in the same
+  transaction as the insert).
+- Screenshot files are stored as `<user id>/<trade id>/<file>` in the private `trade-attachments` bucket,
+  10 MB per file, images only. The storage policy counts files, so uploading a file without saving its
+  `trade_attachments` row does not get around the limit.
+- Both checks lock per user (`pg_advisory_xact_lock`) so two browser tabs can't both slip under a limit.
 
 ## Verify it yourself (2 minutes)
 
