@@ -42,10 +42,9 @@ assets/
   vendor/sheetjs/             Self-hosted spreadsheet reader (SheetJS 0.20.3, Apache-2.0) for the import page
   img/                        Favicon (SVG) and Apple touch icon
 design/mockups/               The five design directions
-docs/database/                Database schema docs
+docs/database/                Pointer to the backend repo (schema lives there)
 docs/features/                Feature specs and build order (start with mvp-trade-pages.md)
 docs/feature-checklists/      Per-page feature checklist report and its source data
-supabase/                     Migrations and tests
 ```
 
 ## Front-end conventions
@@ -89,5 +88,4 @@ Add `http://localhost:8000/**` to the Redirect URLs in Supabase (Authentication 
 
 ## Database
 
-- Schema and how to change it: [docs/database/README.md](docs/database/README.md)
-- Test the migrations locally: `./scripts/db/test-migrations.sh`
+- Schema and how to change it: in the [backend repo](https://github.com/anthony-developer-FS/TradeLab-Backend/blob/develop/docs/database/README.md)

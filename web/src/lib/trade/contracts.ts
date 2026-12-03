@@ -2,7 +2,7 @@
  * Contract matching for the Add Trade page: what a futures or option symbol means.
  * The futures table is a client copy of public.futures_specs, used only to SUGGEST
  * a multiplier. The user always chooses the final value. Keep it in step with
- * supabase/migrations/20261025000100_foundation.sql.
+ * TradeLab-Backend supabase/migrations/20261025000100_foundation.sql.
  */
 
 export type FuturesSpec = { root: string; name: string; multiplier: number };
