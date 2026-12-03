@@ -60,12 +60,12 @@ That split keeps the move to React/Next.js simple: the data module moves over al
 | A1 | Load form options | MVP | On page load, fill the Account select, the Setup select, the tag suggestions and the list checkboxes. Show list usage as "1 of 2 lists used". | `broker_accounts` (where `is_archived = false`), `setups` (where `is_archived = false`), `tags`, `trade_lists`. For the limit, read `plans.limits.max_trade_lists` through `profiles.plan_id`. | `#broker-account` (`name="broker_account_id"`), `#setup` (`name="setup_id"`), `[data-tag-suggestions]`, `[data-list-choices]`, `[data-list-usage]` |
 | A2 | Market switch | MVP | No JS is needed: CSS (`:has()`) shows the option fields and changes the labels. On submit, only send option fields when the market is `option`. | | `name="asset_class"` radios (`#market-stock`, etc.) |
 | A3 | Fills: add and remove | MVP | "Add fill" clones `#fill-template` and replaces `__INDEX__` with the next index. Remove deletes the row, but keep at least one. Default the first fill's side from Direction (buy for long, sell for short) and its time to now. | | `[data-fills-list]`, `[data-fill]`, `[data-action="add-fill"]`, `[data-action="remove-fill"]`, `#fill-template`, `fills[n][side\|quantity\|price\|fees\|executed_at]` |
-| A4 | Live summary | MVP | Recalculate on every input. Use the same math as the database (see the note after this table). | Reads `futures_specs` once for futures multipliers. | `[data-summary="quantity\|avg-entry\|avg-exit\|gross-pnl\|fees\|net-pnl\|r-multiple\|hold-time\|status"]` |
+| A4 | Live summary | MVP | Recalculate on every input. Use the same math as the database (see the note after this table). | Math lives in `web/src/lib/trade/trade-math.ts`. A client copy of `futures_specs` only suggests a futures multiplier; the user chooses the final value. | `[data-summary="quantity\|avg-entry\|avg-exit\|gross-pnl\|fees\|net-pnl\|r-multiple\|hold-time\|status"]` |
 | A5 | Tags | MVP | Enter or comma adds a chip, Backspace in an empty input removes the last chip, and clicking a suggestion adds it. New names are created when the trade is saved. | `tags`, `trade_tags` | `[data-chip-input]`, `#tag-input`, `[data-tag-suggestions]` |
 | A6 | Lists | MVP | Checkboxes for the user's lists (up to 2). The limit is enforced when a list is *created*, so nothing to check here. | `trade_lists`, `trade_list_items` | `name="trade_list_ids[]"`, `[data-list-choices]` |
 | A7 | Validation | MVP | Check the rules listed after this table before sending anything. Mark bad fields with `aria-invalid="true"` (already styled) and put a summary in the form alert. | | `[data-form-alert]` |
 | A8 | Save | MVP | Saves in a fixed order (see "The save sequence" below). Plain **Save trade** goes to `trades.html?saved=1`. **Save and add another** resets the form but keeps the market, account and date. | All of the above | `#trade-form`, submit buttons (`name="intent"`, `value="save-and-new"` on the second) |
-| A9 | Screenshots | MVP | Drag and drop or browse. Show thumbnails, allow removing them before save, and reject files over 10 MB or that aren't images. Upload after the trade is created. | Storage bucket `trade-attachments` at path `<user id>/<trade id>/<uuid>.<ext>`, then a row in `trade_attachments` | `[data-dropzone]`, `#screenshots` |
+| A9 | Screenshots | MVP | Drag and drop or browse. Show thumbnails, allow removing them before save, and reject files over 10 MB or that aren't images. Free plan: 1 screenshot per trade and 5 in total. Upload after the trade is created. | Storage bucket `trade-attachments` at path `<user id>/<trade id>/<uuid>.<ext>`, then a row in `trade_attachments` | `[data-dropzone]`, `#screenshots` |
 | A10 | Edit an existing trade | MVP | `add-trade.html?id=<trade id>` loads the trade and pre-fills everything. Set the title and breadcrumb to "Edit trade". Saving updates instead of inserting (see the note after this table). | Same tables | `[data-form-title]`, `[data-form-crumb]` |
 | A11 | Unsaved-changes warning | Later | `beforeunload` prompt when the form is dirty. | | |
 | A12 | Create a setup or list inline | Later | "New setup…" option in the select. "New list" link, hidden when the list limit is reached. | `setups`, `trade_lists` | |
@@ -79,13 +79,14 @@ That split keeps the move to React/Next.js simple: the data module moves over al
 - **Multiplier:**
   - Stock and crypto use 1.
   - Options use 100.
-  - Futures use `futures_specs.multiplier` for the root symbol (`ES` from `ESZ6`).
+  - Futures use the multiplier the user chose (suggested from `futures_specs` for the root symbol, `ES` from `ESZ6`, but always editable, so 1 micro or 2 contracts of any size work).
 - **Fees:** the sum of all fill fees.
 - **Net P&L:** gross minus fees.
 - **Status:** "Closed" once close qty ≥ open qty.
 - **R-multiple:** net ÷ planned risk.
 - **Hold time:** last fill time − first fill time.
 - **Precedence:** the saved numbers come from the database. This preview is only a guide.
+- **Kept in step:** `trade-math.ts` and `recalculate_trade()` are tested against the same example trades (`web/src/lib/trade/fixtures/trade-math-cases.json`, run in the database with `scripts/db/test-trade-math.sh`).
 
 **A7 validation rules:**
 
