@@ -12,10 +12,22 @@
  *
  * The send step is deps.submitTrade (src/lib/api/trades.ts), where the payload shape is documented.
  */
+import { summarizeTrade } from '#lib/trade/trade-math.ts';
+import { describeOption, parseOccSymbol, suggestFutures } from '#lib/trade/contracts.ts';
+import { formatHold, formatMoney, formatPrice, formatR } from '#lib/trade/format.ts';
+import {
+  FREE_MAX_SCREENSHOTS,
+  FREE_MAX_SCREENSHOTS_PER_TRADE,
+  FREE_MAX_TRADES,
+  isAtLimit,
+  limitMessage,
+  usageText
+} from '#lib/trade/limits.ts';
+
 export function initAddTrade(deps) {
 
   var MAX_SCREENSHOT_BYTES = 10 * 1024 * 1024;
-  var MAX_SCREENSHOTS = 10;
+  var MAX_SCREENSHOTS = FREE_MAX_SCREENSHOTS_PER_TRADE;
 
   var form = document.getElementById('trade-form');
   if (!form) return;
@@ -30,6 +42,8 @@ export function initAddTrade(deps) {
   var statusBadge = form.querySelector('[data-summary="status"]');
 
   var tags = [];
+  var usage = { trades: 0, accounts: 0, screenshots: 0 }; // from deps.getUsage()
+  var blocked = false; // true at the plan's trade limit
   var screenshots = [];
   var thumbs = null;
 
@@ -187,10 +201,178 @@ export function initAddTrade(deps) {
   renumberFills();
 
   function updateStatus() {
-    // Only a count. What the fills add up to is worked out on the server.
-    if (!statusBadge) return;
-    var n = fills().length;
-    statusBadge.textContent = 'Draft · ' + n + (n === 1 ? ' fill' : ' fills');
+    updatePreview();
+  }
+
+  /* ---------------------------------------------------------------------------
+   * Contract match line (futures and options) and the live summary
+   * ------------------------------------------------------------------------- */
+
+  var matchBox = form.querySelector('[data-match]');
+  var multiplierInput = document.getElementById('multiplier');
+
+  function assetClass() {
+    return field('asset_class').value;
+  }
+
+  function updateMatch() {
+    var klass = assetClass();
+    var symbol = value('symbol');
+    var text = '';
+    var warn = false;
+
+    if (klass === 'future' && symbol) {
+      var spec = suggestFutures(symbol);
+      if (spec) {
+        text = 'Suggested for ' + spec.root + ': ' + spec.name + ', $' + spec.multiplier + ' per point. Change it if yours differs.';
+        // Only fill a multiplier the user has not typed themselves.
+        if (multiplierInput.value === '' || multiplierInput.dataset.auto === '1') {
+          multiplierInput.value = String(spec.multiplier);
+          multiplierInput.dataset.auto = '1';
+        }
+      } else {
+        text = 'Unknown contract. Enter its point value in the Multiplier field.';
+        warn = true;
+        if (multiplierInput.dataset.auto === '1') {
+          multiplierInput.value = '';
+          delete multiplierInput.dataset.auto;
+        }
+      }
+    } else if (klass === 'option' && symbol) {
+      var occ = parseOccSymbol(symbol);
+      if (occ) {
+        // A full OCC symbol was pasted: spread it over the fields and keep just the underlying.
+        document.getElementById('symbol').value = occ.underlying;
+        document.getElementById(occ.type === 'call' ? 'option-call' : 'option-put').checked = true;
+        document.getElementById('strike').value = String(occ.strike);
+        document.getElementById('expiration').value = occ.expiration;
+      }
+      var strike = numberOrNull(value('strike'));
+      var expiration = value('expiration');
+      if (strike > 0 && expiration) {
+        text = describeOption({
+          underlying: value('symbol').toUpperCase(),
+          type: field('option_type').value,
+          strike: strike,
+          expiration: expiration
+        }) + ', 100 shares per contract';
+      }
+    }
+
+    if (matchBox) {
+      matchBox.textContent = text;
+      matchBox.hidden = !text;
+      matchBox.classList.toggle('match--warn', warn);
+    }
+  }
+
+  if (multiplierInput) {
+    multiplierInput.addEventListener('input', function () { delete multiplierInput.dataset.auto; });
+  }
+
+  // The multiplier for the live preview: stocks and crypto 1, options 100, futures what the user entered.
+  function multiplier() {
+    var klass = assetClass();
+    if (klass === 'option') return 100;
+    if (klass === 'future') {
+      var chosen = numberOrNull(value('multiplier'));
+      return chosen > 0 ? chosen : null;
+    }
+    return 1;
+  }
+
+  function setSummary(key, text, tone) {
+    var node = form.querySelector('[data-summary="' + key + '"]');
+    if (!node) return;
+    node.textContent = text;
+    node.classList.toggle('text-gain', tone === 'gain');
+    node.classList.toggle('text-loss', tone === 'loss');
+  }
+
+  function toneOf(n) {
+    return n > 0 ? 'gain' : n < 0 ? 'loss' : '';
+  }
+
+  function updatePreview() {
+    var warning = form.querySelector('[data-summary-warning]');
+    var klass = assetClass();
+    var mult = multiplier();
+
+    // Only fills that are complete count toward the preview.
+    var complete = fills().map(function (row) {
+      function get(key) { return row.querySelector('[name$="[' + key + ']"]').value.trim(); }
+      return {
+        side: get('side'),
+        quantity: numberOrNull(get('quantity')),
+        price: numberOrNull(get('price')),
+        fees: numberOrNull(get('fees')) || 0,
+        executedAt: get('executed_at') ? withSeconds(get('executed_at')) : ''
+      };
+    }).filter(function (f) {
+      return f.executedAt && f.quantity > 0 && f.price >= 0 && Number.isFinite(f.fees);
+    });
+
+    var dash = '\u2014';
+    if (!complete.length || mult === null) {
+      ['gross-pnl', 'fees', 'avg-entry', 'avg-exit', 'quantity', 'r-multiple', 'hold-time'].forEach(function (key) { setSummary(key, dash); });
+      setSummary('net-pnl', dash);
+      if (statusBadge) statusBadge.textContent = 'Draft \u00b7 ' + fills().length + (fills().length === 1 ? ' fill' : ' fills');
+      if (warning) {
+        warning.textContent = klass === 'future' && mult === null && complete.length ? 'Enter the multiplier to see P&L.' : '';
+        warning.hidden = !warning.textContent;
+      }
+      return;
+    }
+
+    var summary = summarizeTrade({
+      direction: field('direction').value,
+      multiplier: mult,
+      plannedRisk: numberOrNull(value('planned-risk')),
+      fills: complete
+    });
+
+    setSummary('net-pnl', formatMoney(summary.net), toneOf(summary.net));
+    setSummary('gross-pnl', formatMoney(summary.gross), toneOf(summary.gross));
+    setSummary('fees', formatMoney(summary.fees ? -summary.fees : 0));
+    setSummary('avg-entry', formatPrice(summary.avgEntry, klass));
+    setSummary('avg-exit', formatPrice(summary.avgExit, klass));
+    setSummary('quantity', String(summary.quantity));
+    setSummary('r-multiple', formatR(summary.rMultiple));
+    setSummary('hold-time', formatHold(summary.holdMinutes));
+    if (statusBadge) statusBadge.textContent = summary.status === 'closed' ? 'Closed' : 'Open';
+    if (warning) {
+      warning.textContent = summary.closeExceedsOpen ? 'You closed more than you opened. Extra quantity is ignored.' : '';
+      warning.hidden = !warning.textContent;
+    }
+  }
+
+  form.addEventListener('input', function () { updateMatch(); updatePreview(); });
+  form.addEventListener('change', function () { updateMatch(); updatePreview(); });
+
+  /* ---------------------------------------------------------------------------
+   * Plan usage: trade meter, upgrade box, screenshot count
+   * ------------------------------------------------------------------------- */
+
+  var meter = form.querySelector('[data-usage="trades"]');
+  var upgradeBox = form.querySelector('[data-upgrade]');
+  var screenshotCount = form.querySelector('[data-screenshot-count]');
+
+  function applyUsage() {
+    if (meter) {
+      meter.textContent = usageText(usage.trades, FREE_MAX_TRADES, 'trades');
+      meter.hidden = false;
+    }
+    blocked = isAtLimit(usage.trades, FREE_MAX_TRADES);
+    if (upgradeBox) upgradeBox.hidden = !blocked;
+    form.querySelectorAll('button[type="submit"]').forEach(function (button) { button.disabled = blocked || saving; });
+    if (screenshotCount) {
+      screenshotCount.textContent = screenshots.length + ' of ' + MAX_SCREENSHOTS + ' on this trade \u00b7 ' +
+        (usage.screenshots + screenshots.length) + ' of ' + FREE_MAX_SCREENSHOTS + ' screenshots used';
+    }
+  }
+
+  if (deps.getUsage) {
+    deps.getUsage().then(function (u) { usage = u; applyUsage(); }, function () {});
   }
 
   /* ---------------------------------------------------------------------------
@@ -329,6 +511,7 @@ export function initAddTrade(deps) {
       item.appendChild(remove);
       thumbs.appendChild(item);
     });
+    applyUsage();
   }
 
   screenshotInput.addEventListener('change', function () {
@@ -339,7 +522,9 @@ export function initAddTrade(deps) {
       } else if (file.size > MAX_SCREENSHOT_BYTES) {
         problems.push(file.name + ' is over 10 MB.');
       } else if (screenshots.length >= MAX_SCREENSHOTS) {
-        problems.push('You can attach up to ' + MAX_SCREENSHOTS + ' screenshots.');
+        problems.push('Your plan allows ' + MAX_SCREENSHOTS + ' screenshot per trade.');
+      } else if (usage.screenshots + screenshots.length >= FREE_MAX_SCREENSHOTS) {
+        problems.push(limitMessage('screenshot_limit_reached', 'You have reached your screenshot limit.'));
       } else {
         screenshots.push(file);
       }
@@ -384,7 +569,9 @@ export function initAddTrade(deps) {
         symbol: value('symbol').toUpperCase(),
         option_type: isOption ? field('option_type').value : null,
         strike: isOption ? numberOrNull(value('strike')) : null,
-        expiration_date: isOption ? (value('expiration') || null) : null
+        expiration_date: isOption ? (value('expiration') || null) : null,
+        // Futures only: dollars per 1.0 point, chosen by the user (a suggestion is only a default).
+        multiplier: assetClass === 'future' ? numberOrNull(value('multiplier')) : null
       },
       direction: field('direction').value,
       broker_account_id: value('broker-account') || null,
@@ -438,6 +625,11 @@ export function initAddTrade(deps) {
       if (!payload.instrument.expiration_date) fail('Enter the option expiration date.', document.getElementById('expiration'));
     }
 
+    if (payload.instrument.asset_class === 'future') {
+      var chosen = payload.instrument.multiplier;
+      if (chosen === null || !(chosen > 0)) fail('Enter the futures multiplier, above 0.', document.getElementById('multiplier'));
+    }
+
     var rows = fills();
     payload.fills.forEach(function (fill, index) {
       var n = index + 1;
@@ -469,7 +661,7 @@ export function initAddTrade(deps) {
 
   function setSaving(on) {
     saving = on;
-    form.querySelectorAll('button[type="submit"]').forEach(function (button) { button.disabled = on; });
+    form.querySelectorAll('button[type="submit"]').forEach(function (button) { button.disabled = on || blocked; });
   }
 
   function resetForNext() {
@@ -488,12 +680,16 @@ export function initAddTrade(deps) {
     while (fills().length < 2) addFill();
     fills().forEach(function (row) { row.querySelector('[name$="[executed_at]"]').value = nowLocal(); });
     renumberFills();
+    delete multiplierInput.dataset.auto;
 
     chipInput.querySelectorAll('.chip').forEach(function (chip) { chip.remove(); });
     tags = [];
     screenshots = [];
     renderThumbs();
     clearInvalid();
+    updateMatch();
+    updatePreview();
+    applyUsage();
     document.getElementById('symbol').focus();
   }
 
@@ -519,6 +715,9 @@ export function initAddTrade(deps) {
         showAlert('info', 'Your trade was checked and packed, but TradeLab’s servers are not connected yet, so nothing was saved. The payload is in the browser console.');
         return;
       }
+      usage.trades += 1;
+      usage.screenshots += screenshots.length;
+      applyUsage();
       if (intent === 'save-and-new') {
         resetForNext();
         showAlert('success', 'Trade saved. Add the next one.');
@@ -526,7 +725,9 @@ export function initAddTrade(deps) {
         deps.onSaved();
       }
     }, function (error) {
-      showAlert('error', (error && error.message) || 'The trade could not be saved. Try again.');
+      // Limit errors carry a readable message and a hint; show the message as is.
+      showAlert('error', (error && error.message) || limitMessage(error && error.hint, 'The trade could not be saved. Try again.'));
+      if (error && error.hint === 'trade_limit_reached' && upgradeBox) upgradeBox.hidden = false;
     }).then(function () {
       setSaving(false);
     });
