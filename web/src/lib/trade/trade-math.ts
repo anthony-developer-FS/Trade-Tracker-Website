@@ -1,7 +1,7 @@
 /**
  * Live P&L preview for the Add Trade page.
  *
- * This mirrors recalculate_trade() in supabase/migrations/20261025000400_business_logic.sql.
+ * This mirrors recalculate_trade() in TradeLab-Backend supabase/migrations/20261025000400_business_logic.sql.
  * It is a preview only: the numbers saved on the server always win. Both sides
  * are tested against fixtures/trade-math-cases.json, so change that file, the
  * server function and this module together.

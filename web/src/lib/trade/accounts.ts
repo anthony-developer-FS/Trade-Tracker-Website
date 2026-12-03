@@ -11,7 +11,7 @@ export type Account = {
 
 export type AccountInput = Omit<Account, 'id'>;
 
-// Same ids as public.brokers in supabase/migrations/20261025000100_foundation.sql.
+// Same ids as public.brokers in TradeLab-Backend supabase/migrations/20261025000100_foundation.sql.
 export const BROKERS: { id: string; name: string }[] = [
   { id: 'schwab', name: 'Charles Schwab / thinkorswim' },
   { id: 'fidelity', name: 'Fidelity' },
