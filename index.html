@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#D3F0DF" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <script>
+      // Sets night mode before the first paint so there is no light flash.
+      // A saved choice wins, otherwise the system setting is used.
+      (function () {
+        var theme = null;
+        try {
+          theme = localStorage.getItem('tradelab-theme');
+        } catch (e) {}
+        if (theme !== 'light' && theme !== 'dark') {
+          theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        }
+        // The landing page is always light.
+        var home = '/';
+        if (location.pathname === home || location.pathname === home + 'index.html') theme = 'light';
+        document.documentElement.setAttribute('data-theme', theme);
+      })();
+    </script>
+    <link href="/_app/immutable/entry/start.BJ-9cnqR.js" rel="modulepreload">
+		<link href="/_app/immutable/entry/payload.DSmR2FwN.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/DUTjbZNf.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/FgcoU6PW.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/3RUcQVfk.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/VGS24r2i.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/7Y6DIQJ9.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/DYrviY11.js" rel="modulepreload">
+		<link href="/_app/immutable/entry/app.CWLgOng8.js" rel="modulepreload">
+		<link href="/_app/immutable/nodes/0.CS1Wusfq.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/D6l6-86W.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/HGjUpgGm.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/CHe9idoL.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/Dlaw4GxA.js" rel="modulepreload">
+		<link href="/_app/immutable/nodes/4.Bd-nxmcS.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/DpuvGP3G.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/Bm8xkqLK.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/Bvs-WtGB.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/0Jd_HZDJ.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/BI5DfdVS.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/RfY2vTRQ.js" rel="modulepreload">
+		<link href="/_app/immutable/nodes/12.IZAKNWwH.js" rel="modulepreload">
+		<!--1ewzqr7--><meta name="description" content="TradeLab is a trading journal for stocks, options, futures and crypto. Import from your broker and find out which setups pay and which habits cost you."/><!----><title>TradeLab · See what's really driving your P&amp;L</title>
+		<link href="/_app/immutable/assets/0.DGtURNFu.css" rel="stylesheet">
+  </head>
+  <body data-sveltekit-preload-data="hover">
+    <div style="display: contents"><!--[--><!--[--><!--[0--><!--[--><a class="skip-link" href="#main">Skip to content</a> <!--[--><!--[0--><!--[--><header class="site-header site-header--transparent"><div class="container site-header__inner"><a class="brand" href="/" aria-label="TradeLab home"><svg class="brand__mark" viewBox="0 0 28 28" fill="none" aria-hidden="true"><circle cx="14" cy="14" r="13" class="brand__mark-bg"></circle><path d="M8 18l4-5 3 3 5-7" class="brand__mark-line" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path></svg> TradeLab</a><!----> <!--[-1--><!--]--> <button class="icon-btn nav-toggle" type="button" aria-controls="site-nav" aria-expanded="false" aria-label="Open menu"><svg class="nav-toggle__open" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg> <svg class="nav-toggle__close" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg></button> <nav class="site-nav" id="site-nav" aria-label="Main"><!--[-1--><ul class="site-nav__links"><!--[--><li><a class="site-nav__link" href="#features">Features</a></li><li><a class="site-nav__link" href="#how-it-works">How it works</a></li><li><a class="site-nav__link" href="#markets">Markets</a></li><li><a class="site-nav__link" href="#brokers">Brokers</a></li><!--]--></ul> <div class="site-nav__actions"><a class="btn btn--ghost" href="/login">Log in</a> <a class="btn btn--dark" href="/signup">Get started</a></div><!--]--></nav></div></header><!----> <main id="main"><!--[--><!--[-1--><!--[--><div class="page-landing"><section class="hero"><div class="container hero__inner"><span class="badge badge--primary hero__badge">Free while we're in early access</span> <h1 class="hero__title">See what's really driving your P&amp;L.</h1> <p class="hero__lead">TradeLab turns your broker history into clear answers: which setups pay, which habits cost you, and how each account and strategy is really doing.</p> <div class="hero__actions"><a class="btn btn--primary btn--lg" href="/signup">Start for free</a> <a class="btn btn--secondary btn--lg" href="#how-it-works">How it works</a></div></div> <div class="container"><figure class="preview" aria-label="Example TradeLab dashboard with sample data"><div class="preview__main card"><div class="stat"><span class="stat__label">Net P&amp;L · sample account</span> <span class="stat__value stat__value--lg text-gain">+$12,480.50</span></div> <svg class="preview__chart" viewBox="0 0 400 110" preserveAspectRatio="none" role="img" aria-label="Sample equity curve trending upward"><path class="preview__chart-area" d="M0 104 L30 95 L55 99 L85 82 L110 76 L135 86 L165 66 L195 58 L220 63 L250 46 L280 36 L300 41 L330 25 L360 20 L380 16 L400 6 L400 110 L0 110 Z"></path><path class="preview__chart-line" d="M0 104 L30 95 L55 99 L85 82 L110 76 L135 86 L165 66 L195 58 L220 63 L250 46 L280 36 L300 41 L330 25 L360 20 L380 16 L400 6" vector-effect="non-scaling-stroke"></path></svg></div> <div class="preview__stats"><div class="card stat"><span class="stat__label">Win rate</span><span class="stat__value">58.3%</span></div> <div class="card stat"><span class="stat__label">Profit factor</span><span class="stat__value">1.92</span></div> <div class="card stat"><span class="stat__label">Best setup</span><span class="stat__value preview__word">Breakout</span></div> <div class="card stat"><span class="stat__label">Costliest habit</span><span class="stat__value preview__word text-loss">Off-plan</span></div></div></figure></div></section> <section class="section" id="features" aria-labelledby="features-title"><div class="container"><header class="section__header"><span class="section__eyebrow">Features</span> <h2 class="section__title" id="features-title">Everything you need to understand your trading</h2></header> <ul class="feature-grid"><li class="feature"><span class="feature__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M12 15V3M7 8l5-5 5 5M4 15v5h16v-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg></span> <h3 class="feature__title">Import in seconds</h3> <p class="feature__text">Upload a file from your broker. We detect the format, map the columns and rebuild every trade from its fills. Fix a column once and we remember it.</p></li> <li class="feature"><span class="feature__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.8"></rect><rect x="14" y="3" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.8"></rect><rect x="3" y="14" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.8"></rect><rect x="14" y="14" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.8"></rect></svg></span> <h3 class="feature__title">Every market, its own view</h3> <p class="feature__text">Stocks, options, futures and crypto each get their own tab and stats, with contract multipliers handled for you.</p></li> <li class="feature"><span class="feature__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M4 6h10M4 12h16M4 18h12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path></svg></span> <h3 class="feature__title">Lists for each account or strategy</h3> <p class="feature__text">Name your own lists, like "Schwab options" or "Day trades", and filter every chart by them.</p></li> <li class="feature"><span class="feature__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M4 20V11M10 20V5M16 20v-7M22 20H2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path></svg></span> <h3 class="feature__title">Analytics that explain</h3> <p class="feature__text">Win rate, profit factor, expectancy and R-multiples by setup, tag, weekday and hour, plus an equity curve and P&amp;L calendar.</p></li> <li class="feature"><span class="feature__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M5 3h10l4 4v14H5z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"></path><path d="M9 11h6M9 15h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path></svg></span> <h3 class="feature__title">Journal and tags</h3> <p class="feature__text">Add notes, screenshots and tags like "Chased entry" or "Followed plan" to see which habits help and which hurt.</p></li> <li class="feature"><span class="feature__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><rect x="5" y="10" width="14" height="10" rx="2" stroke="currentColor" stroke-width="1.8"></rect><path d="M8 10V7a4 4 0 018 0v3" stroke="currentColor" stroke-width="1.8"></path></svg></span> <h3 class="feature__title">Private by default</h3> <p class="feature__text">Your trades are visible only to you. We never ask for your broker password or store full account numbers.</p></li></ul></div></section> <section class="section section--muted" id="how-it-works" aria-labelledby="how-title"><div class="container"><header class="section__header"><span class="section__eyebrow">How it works</span> <h2 class="section__title" id="how-title">From broker file to better decisions</h2></header> <ol class="steps"><li class="step"><span class="step__number">1</span> <h3 class="step__title">Bring in your trades</h3> <p class="step__text">Import a file from your broker or add trades by hand, fill by fill.</p></li> <li class="step"><span class="step__number">2</span> <h3 class="step__title">Add context</h3> <p class="step__text">Tag the setup you ran, how you felt and whether you followed your plan.</p></li> <li class="step"><span class="step__number">3</span> <h3 class="step__title">Find your edge</h3> <p class="step__text">See what to repeat and what to drop, across every market and list.</p></li></ol></div></section> <section class="section" id="markets" aria-labelledby="markets-title"><div class="container"><header class="section__header"><span class="section__eyebrow">Markets</span> <h2 class="section__title" id="markets-title">Four markets, tracked the right way</h2></header> <ul class="market-grid"><li class="card market"><h3 class="market__title">Stocks</h3> <p class="market__text">Scale in and out across partial fills, long or short, with fees counted.</p></li> <li class="card market"><h3 class="market__title">Options</h3> <p class="market__text">Calls and puts by strike and expiration, priced per contract.</p></li> <li class="card market"><h3 class="market__title">Futures</h3> <p class="market__text">ES, NQ, CL, GC and more, with point values filled in automatically.</p></li> <li class="card market"><h3 class="market__title">Crypto</h3> <p class="market__text">Fractional sizes and any quote currency, from BTC to altcoins.</p></li></ul></div></section> <section class="brokers" id="brokers" aria-labelledby="brokers-title"><div class="container brokers__inner"><h2 class="brokers__title" id="brokers-title">Works with</h2> <ul class="brokers__list"><li>Charles Schwab</li> <li>thinkorswim</li> <li>Fidelity</li> <li>Robinhood</li> <li>Interactive Brokers</li> <li>Webull</li> <li>Tradovate</li> <li>NinjaTrader</li></ul></div></section>  <section class="cta"><div class="container cta__inner"><h2 class="cta__title">Start your trading journal today</h2> <p class="cta__text">Free for everyone during early access. No card needed.</p> <a class="btn btn--primary btn--lg" href="/signup">Create your free account</a></div></section></div><!--]--><!--]--><!--]--><!----></main> <footer class="site-footer"><div class="container site-footer__inner"><span>© 2026 TradeLab</span> <ul class="site-footer__links"><li><a href="/privacy">Privacy policy</a></li> <li><a href="/terms">Terms of service</a></li> <li><a href="/contact">Contact</a></li></ul></div></footer><!----><!--]--><!--]--><!--]--><!----><!--]--><!--]--><!--]--><!----> <!--[-1--><!--]--><!--]-->
+			
+			<script>
+				{
+					__sveltekit_jsk5w4 = {
+						base: "",
+						version: "1796270336694"
+					};
+
+					const element = document.currentScript.parentElement;
+
+					import("/_app/immutable/entry/start.BJ-9cnqR.js").then(async (kit) => {
+						kit.init(__sveltekit_jsk5w4);
+						const app = await import("/_app/immutable/entry/app.CWLgOng8.js");
+						kit.start(app, element, {
+							node_ids: [0, 4, 12],
+							data: [null,null,null],
+							form: null,
+							error: null
+						});
+					});
+				}
+			</script>
+		</div>
+  </body>
+</html>

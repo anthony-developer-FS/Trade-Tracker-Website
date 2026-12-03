@@ -1,0 +1,1 @@
+import{n as e}from"./VGS24r2i.js";import"./HGjUpgGm.js";function t(){return e(`/(site)`).replace(/\/$/,``)}function n(e){return t()+e}function r(e){let n=t();return n&&e.startsWith(n)?e.slice(n.length)||`/`:e}export{r as n,n as t};

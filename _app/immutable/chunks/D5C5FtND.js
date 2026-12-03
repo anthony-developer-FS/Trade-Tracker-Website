@@ -1,0 +1,1 @@
+async function e(e,t){return console.info(`[TradeLab] submitTrade is not connected to a server yet. Payload:`,e,t),{status:`not_connected`}}async function t(e,t){return console.info(`[TradeLab] submitImport is not connected to a server yet. Payload:`,e,t),{status:`not_connected`}}export{e as n,t};

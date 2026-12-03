@@ -1,0 +1,1 @@
+import{it as e}from"./VGS24r2i.js";e();

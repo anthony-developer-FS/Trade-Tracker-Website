@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#D3F0DF" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <script>
+      // Sets night mode before the first paint so there is no light flash.
+      // A saved choice wins, otherwise the system setting is used.
+      (function () {
+        var theme = null;
+        try {
+          theme = localStorage.getItem('tradelab-theme');
+        } catch (e) {}
+        if (theme !== 'light' && theme !== 'dark') {
+          theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        }
+        // The landing page is always light.
+        var home = '/';
+        if (location.pathname === home || location.pathname === home + 'index.html') theme = 'light';
+        document.documentElement.setAttribute('data-theme', theme);
+      })();
+    </script>
+    <link href="/_app/immutable/entry/start.BJ-9cnqR.js" rel="modulepreload">
+		<link href="/_app/immutable/entry/payload.DSmR2FwN.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/DUTjbZNf.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/FgcoU6PW.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/3RUcQVfk.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/VGS24r2i.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/7Y6DIQJ9.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/DYrviY11.js" rel="modulepreload">
+		<link href="/_app/immutable/entry/app.CWLgOng8.js" rel="modulepreload">
+		<link href="/_app/immutable/nodes/0.CS1Wusfq.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/D6l6-86W.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/HGjUpgGm.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/CHe9idoL.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/Dlaw4GxA.js" rel="modulepreload">
+		<link href="/_app/immutable/nodes/2.B2aGRfVu.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/Bvs-WtGB.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/DpuvGP3G.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/Bm8xkqLK.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/0Jd_HZDJ.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/BI5DfdVS.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/RfY2vTRQ.js" rel="modulepreload">
+		<link href="/_app/immutable/nodes/5.DwEzA4v5.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/D5C5FtND.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/C71sOrQo.js" rel="modulepreload">
+		
+		<link href="/_app/immutable/assets/0.DGtURNFu.css" rel="stylesheet">
+		<link href="/_app/immutable/assets/2.DSLTLzFm.css" rel="stylesheet">
+		<link href="/_app/immutable/assets/5.wiZ5jWvd.css" rel="stylesheet">
+  </head>
+  <body data-sveltekit-preload-data="hover">
+    <div style="display: contents"><!--[--><!--[--><!--[0--><!--[--><a class="skip-link" href="#main">Skip to content</a> <!--[--><!--[0--><!--[--><header class="site-header"><div class="container site-header__inner container--wide"><a class="brand" href="/" aria-label="TradeLab home"><svg class="brand__mark" viewBox="0 0 28 28" fill="none" aria-hidden="true"><circle cx="14" cy="14" r="13" class="brand__mark-bg"></circle><path d="M8 18l4-5 3 3 5-7" class="brand__mark-line" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path></svg> TradeLab</a><!----> <!--[0--><button class="icon-btn theme-toggle" type="button" aria-pressed="false" aria-label="Dark mode"><svg class="theme-toggle__moon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"></path></svg> <svg class="theme-toggle__sun" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="2"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg></button><!--]--> <button class="icon-btn nav-toggle" type="button" aria-controls="site-nav" aria-expanded="false" aria-label="Open menu"><svg class="nav-toggle__open" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg> <svg class="nav-toggle__close" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg></button> <nav class="site-nav" id="site-nav" aria-label="Main"><!--[0--><ul class="site-nav__links"><!--[--><li><a class="site-nav__link" href="/app/trades">Trades</a></li><li><a class="site-nav__link" href="/app/import">Import</a></li><!--]--></ul> <div class="site-nav__actions"><a class="btn btn--primary" href="/app/add-trade">Add trade</a> <div class="dropdown" data-dropdown=""><button class="avatar-btn" type="button" aria-expanded="false" aria-controls="account-menu" aria-label="Account menu">?</button> <div class="dropdown__menu" id="account-menu" hidden=""><div class="dropdown__header"><strong></strong> <span class="text-muted"></span></div> <button class="dropdown__item" type="button">Log out</button></div></div></div><!--]--></nav></div></header><!----> <main id="main" class="container container--wide app-main svelte-1v2axqk"><!--[-1--><p class="text-muted" role="status">Checking your session…</p><!--]--></main><!--]--><!--]--><!--]--><!----><!--]--><!--]--><!--]--><!----> <!--[-1--><!--]--><!--]-->
+			
+			<script>
+				{
+					__sveltekit_jsk5w4 = {
+						base: "",
+						version: "1796270336694"
+					};
+
+					const element = document.currentScript.parentElement;
+
+					import("/_app/immutable/entry/start.BJ-9cnqR.js").then(async (kit) => {
+						kit.init(__sveltekit_jsk5w4);
+						const app = await import("/_app/immutable/entry/app.CWLgOng8.js");
+						kit.start(app, element, {
+							node_ids: [0, 2, 5],
+							data: [null,null,null],
+							form: null,
+							error: null
+						});
+					});
+				}
+			</script>
+		</div>
+  </body>
+</html>

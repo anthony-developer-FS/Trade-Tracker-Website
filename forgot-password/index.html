@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#D3F0DF" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <script>
+      // Sets night mode before the first paint so there is no light flash.
+      // A saved choice wins, otherwise the system setting is used.
+      (function () {
+        var theme = null;
+        try {
+          theme = localStorage.getItem('tradelab-theme');
+        } catch (e) {}
+        if (theme !== 'light' && theme !== 'dark') {
+          theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        }
+        // The landing page is always light.
+        var home = '/';
+        if (location.pathname === home || location.pathname === home + 'index.html') theme = 'light';
+        document.documentElement.setAttribute('data-theme', theme);
+      })();
+    </script>
+    <link href="/_app/immutable/entry/start.BJ-9cnqR.js" rel="modulepreload">
+		<link href="/_app/immutable/entry/payload.DSmR2FwN.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/DUTjbZNf.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/FgcoU6PW.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/3RUcQVfk.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/VGS24r2i.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/7Y6DIQJ9.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/DYrviY11.js" rel="modulepreload">
+		<link href="/_app/immutable/entry/app.CWLgOng8.js" rel="modulepreload">
+		<link href="/_app/immutable/nodes/0.CS1Wusfq.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/D6l6-86W.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/HGjUpgGm.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/CHe9idoL.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/Dlaw4GxA.js" rel="modulepreload">
+		<link href="/_app/immutable/nodes/3.zpcDgE9P.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/Bvs-WtGB.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/DpuvGP3G.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/0Jd_HZDJ.js" rel="modulepreload">
+		<link href="/_app/immutable/nodes/8.Cn6G9L8j.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/DaSU5hUK.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/BI5DfdVS.js" rel="modulepreload">
+		<link href="/_app/immutable/chunks/RfY2vTRQ.js" rel="modulepreload">
+		<!--1xufxwe--><meta name="description" content="Request a link to reset your TradeLab password."/><!----><title>Reset your password · TradeLab</title>
+		<link href="/_app/immutable/assets/0.DGtURNFu.css" rel="stylesheet">
+  </head>
+  <body data-sveltekit-preload-data="hover">
+    <div style="display: contents"><!--[--><!--[--><!--[0--><!--[--><a class="skip-link" href="#main">Skip to content</a> <!--[--><!--[0--><!--[--><!--[--><!--[-1--><!--[--><div class="auth"><div class="auth__panel"><header class="auth__header"><a class="brand" href="/" aria-label="TradeLab home"><svg class="brand__mark" viewBox="0 0 28 28" fill="none" aria-hidden="true"><circle cx="14" cy="14" r="13" class="brand__mark-bg"></circle><path d="M8 18l4-5 3 3 5-7" class="brand__mark-line" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path></svg> TradeLab</a><!----> <div class="auth__header-actions"><a class="auth__back" href="/login">Back to log in</a> <button class="icon-btn theme-toggle" type="button" aria-pressed="false" aria-label="Dark mode"><svg class="theme-toggle__moon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"></path></svg> <svg class="theme-toggle__sun" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="2"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg></button><!----></div></header> <main id="main" class="auth__main"><div class="auth__intro"><h1 class="auth__title">Reset your password</h1> <p class="auth__lead">Enter the email you signed up with and we'll send you a link to choose a new password.</p></div> <!--[-1--><form class="auth__form" id="reset-form" novalidate="" aria-busy="false"><div class="field"><label class="field__label" for="reset-email">Email</label> <input class="input" type="email" id="reset-email" name="email" autocomplete="email" inputmode="email" required="" value="" aria-describedby="reset-email-error"/> <p class="field__error" id="reset-email-error" hidden=""></p></div> <button class="btn btn--primary btn--lg btn--block" type="submit">Send reset link</button></form><!--]--> <p class="auth__switch">Remembered it? <a class="auth__link" href="/login">Log in</a></p><!----></main> <footer class="auth__footer"><span>© 2026 TradeLab</span> <a href="/privacy">Privacy</a> <a href="/terms">Terms</a></footer></div> <!--[-1--><!--]--></div><!--]--><!--]--><!--]--><!----><!--]--><!--]--><!--]--><!----><!--]--><!--]--><!--]--><!----> <!--[-1--><!--]--><!--]-->
+			
+			<script>
+				{
+					__sveltekit_jsk5w4 = {
+						base: "",
+						version: "1796270336694"
+					};
+
+					const element = document.currentScript.parentElement;
+
+					import("/_app/immutable/entry/start.BJ-9cnqR.js").then(async (kit) => {
+						kit.init(__sveltekit_jsk5w4);
+						const app = await import("/_app/immutable/entry/app.CWLgOng8.js");
+						kit.start(app, element, {
+							node_ids: [0, 3, 8],
+							data: [null,null,null],
+							form: null,
+							error: null
+						});
+					});
+				}
+			</script>
+		</div>
+  </body>
+</html>

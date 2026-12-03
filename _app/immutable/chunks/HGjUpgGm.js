@@ -1,0 +1,1 @@
+import"./VGS24r2i.js";
