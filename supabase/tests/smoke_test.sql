@@ -28,6 +28,7 @@ declare
   v_stock   uuid;
   v_option  uuid;
   v_future  uuid;
+  v_unlisted uuid;
   v_trade   uuid;
   v_t       public.trades%rowtype;
   v_list1   uuid;
@@ -50,6 +51,36 @@ begin
   v_future := public.get_or_create_instrument('future', 'ESZ6');
   assert (select underlying_symbol from public.instruments where id = v_future) = 'ES', 'futures root';
   assert (select multiplier from public.instruments where id = v_future) = 50, 'futures multiplier from specs';
+
+  -- Hardening: shared instruments can't be poisoned or padded by one user.
+  assert public.get_or_create_instrument('stock', 'MSFT', 'WRONG', null, null, null, 1000) is not null, 'stock created';
+  assert (select multiplier from public.instruments where symbol = 'MSFT') = 1, 'caller multiplier ignored for stocks';
+  assert (select underlying_symbol from public.instruments where symbol = 'MSFT') = 'MSFT', 'caller underlying ignored for stocks';
+  assert public.get_or_create_instrument('future', 'ESZ6', null, null, null, null, 9999) = v_future, 'existing future reused';
+  assert (select multiplier from public.instruments where id = v_future) = 50, 'futures spec beats caller multiplier';
+  v_unlisted := public.get_or_create_instrument('future', 'ZZZ6', null, null, null, null, 25);
+  assert (select multiplier from public.instruments where id = v_unlisted) = 25,
+    'unlisted futures root accepts a bounded caller multiplier';
+  begin
+    perform public.get_or_create_instrument('future', 'QQQ6');
+    assert false, 'unknown futures root without multiplier should fail';
+  exception when sqlstate '22023' then null;
+  end;
+  begin
+    perform public.get_or_create_instrument('stock', 'BAD<script>');
+    assert false, 'bad symbol characters should fail';
+  exception when sqlstate '22023' then null;
+  end;
+  begin
+    perform public.get_or_create_instrument('stock', repeat('A', 41));
+    assert false, 'oversized symbol should fail';
+  exception when sqlstate '22023' then null;
+  end;
+  begin
+    perform public.get_or_create_instrument('forex', 'EURUSD');
+    assert false, 'unknown market should fail';
+  exception when sqlstate '22023' then null;
+  end;
 
   -- Stock: scale in twice, exit once. Avg entry 11, exit 13, fees 3.
   insert into public.trades (instrument_id, direction, broker_account_id) values (v_stock, 'long', v_account) returning id into v_trade;
@@ -199,6 +230,93 @@ do $$
 begin
   assert not exists (select 1 from public.trades where notes = 'hacked'), 'cross-user update blocked';
 end $$;
+
+
+-- ---------------------------------------------------------------------------
+-- Screenshot limits (free plan: 5 in total, 1 per trade). Rows and files are both capped.
+-- ---------------------------------------------------------------------------
+set local role authenticated;
+do $$ begin perform set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000a', true); end $$;
+
+do $$
+declare
+  v_inst   uuid := (select id from public.instruments limit 1);
+  v_trades uuid[] := '{}';
+  v_t      uuid;
+  v_uid    text := '00000000-0000-0000-0000-00000000000a';
+  i        int;
+begin
+  for i in 1..7 loop
+    insert into public.trades (instrument_id, direction) values (v_inst, 'long') returning id into v_t;
+    v_trades := v_trades || v_t;
+  end loop;
+
+  for i in 1..5 loop
+    insert into public.trade_attachments (trade_id, storage_path) values (v_trades[i], v_uid || '/' || v_trades[i] || '/a.png');
+    insert into storage.objects (bucket_id, name) values ('trade-attachments', v_uid || '/' || v_trades[i] || '/a.png');
+  end loop;
+
+  -- 1 per trade: a second screenshot on the same trade is refused (row and file).
+  begin
+    insert into public.trade_attachments (trade_id, storage_path) values (v_trades[1], v_uid || '/' || v_trades[1] || '/b.png');
+    assert false, 'second screenshot on one trade should be refused';
+  exception when sqlstate 'P0001' then null;
+  end;
+  begin
+    insert into storage.objects (bucket_id, name) values ('trade-attachments', v_uid || '/' || v_trades[1] || '/b.png');
+    assert false, 'second screenshot file on one trade should be refused';
+  exception when insufficient_privilege then null;
+  end;
+
+  -- 5 in total: a sixth on a new trade is refused (row and file).
+  begin
+    insert into public.trade_attachments (trade_id, storage_path) values (v_trades[6], v_uid || '/' || v_trades[6] || '/a.png');
+    assert false, 'sixth screenshot row should be refused';
+  exception when sqlstate 'P0001' then null;
+  end;
+  begin
+    insert into storage.objects (bucket_id, name) values ('trade-attachments', v_uid || '/' || v_trades[6] || '/a.png');
+    assert false, 'sixth screenshot file should be refused';
+  exception when insufficient_privilege then null;
+  end;
+
+  -- Other buckets are not affected.
+  insert into storage.objects (bucket_id, name) values ('imports', v_uid || '/file.csv');
+  -- Deleting frees a slot.
+  delete from public.trade_attachments where trade_id = v_trades[1];
+  insert into public.trade_attachments (trade_id, storage_path) values (v_trades[6], v_uid || '/' || v_trades[6] || '/a.png');
+end $$;
+
+reset role;
+
+
+-- ---------------------------------------------------------------------------
+-- Trade cap. Lower the free limit to Alice's current count (as the table
+-- owner), then check the next trade is refused.
+-- ---------------------------------------------------------------------------
+update public.plans
+   set limits = limits || jsonb_build_object(
+     'max_trades', (select count(*) from public.trades where user_id = '00000000-0000-0000-0000-00000000000a'))
+ where id = 'free';
+
+set local role authenticated;
+do $$ begin perform set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000a', true); end $$;
+
+do $$
+declare
+  v_inst uuid := (select id from public.instruments limit 1);
+begin
+  begin
+    insert into public.trades (instrument_id, direction) values (v_inst, 'long');
+    assert false, 'trade over the cap should be refused';
+  exception when sqlstate 'P0001' then null;
+  end;
+end $$;
+
+reset role;
+
+-- Put the free plan back to its normal limits.
+update public.plans set limits = limits - 'max_trades' where id = 'free';
 
 rollback;
 
