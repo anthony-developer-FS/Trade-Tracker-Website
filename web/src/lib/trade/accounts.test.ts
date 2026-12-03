@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { BROKERS, validateAccountInput, type Account } from './accounts';
+import { BROKERS, movedMessage, validateAccountInput, type Account } from './accounts';
 
 const existing: Account[] = [
   { id: 'a1', name: 'swing', broker_id: 'schwab', account_last4: null, is_paper: false }
@@ -44,5 +44,15 @@ describe('validateAccountInput', () => {
     expect(BROKERS.map((b) => b.id)).toEqual([
       'schwab', 'fidelity', 'robinhood', 'interactive_brokers', 'webull', 'tradovate', 'ninjatrader', 'other'
     ]);
+  });
+});
+
+describe('movedMessage', () => {
+  test('says how many trades moved and where', () => {
+    expect(movedMessage(1, 'Swing')).toBe('1 trade moved to Swing.');
+    expect(movedMessage(3, 'Swing')).toBe('3 trades moved to Swing.');
+  });
+  test('moving back to no account says Main', () => {
+    expect(movedMessage(2, null)).toBe('2 trades moved to Main.');
   });
 });

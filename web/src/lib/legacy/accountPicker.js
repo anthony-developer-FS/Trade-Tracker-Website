@@ -143,3 +143,34 @@ export async function initAccountPicker(select, opts) {
   await refresh('');
   return { refresh: refresh };
 }
+
+/**
+ * A small dialog that asks which account to use (used by "Move to account").
+ * Resolves with { accountId } (null = Main), or null if cancelled.
+ */
+export function chooseAccountDialog(title) {
+  return new Promise(function (resolve) {
+    var select = el('select', { class: 'select', id: 'choose-account' });
+    var cancel = el('button', { class: 'btn btn--ghost', type: 'button', text: 'Cancel' });
+    var ok = el('button', { class: 'btn btn--primary', type: 'submit', text: 'Move' });
+    var form = el('form', { class: 'dialog__form' }, [
+      el('h2', { class: 'dialog__title', id: 'choose-account-title', text: title }),
+      field('choose-account', 'Account', select, 'Choose Main to take them out of any account.'),
+      el('div', { class: 'dialog__actions' }, [cancel, ok])
+    ]);
+    var dialog = el('dialog', { class: 'dialog', 'aria-labelledby': 'choose-account-title' }, [form]);
+    document.body.appendChild(dialog);
+
+    var result = null;
+    initAccountPicker(select).then(function () { select.focus(); });
+
+    form.addEventListener('submit', function (event) {
+      event.preventDefault();
+      result = { accountId: select.value || null };
+      dialog.close();
+    });
+    cancel.addEventListener('click', function () { dialog.close(); });
+    dialog.addEventListener('close', function () { dialog.remove(); resolve(result); });
+    dialog.showModal();
+  });
+}

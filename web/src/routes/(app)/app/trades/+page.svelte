@@ -3,9 +3,11 @@
   import '#lib/styles/pages/trades.css';
   import { onMount } from 'svelte';
   import { page } from '$app/state';
+  import { initTrades } from '#lib/legacy/trades.js';
 
   // Add trade and Import send people back here with ?saved=1 or ?imported=1.
   onMount(() => {
+    initTrades();
     const params = page.url.searchParams;
     const message = params.has('saved')
       ? 'Trade saved.'
@@ -80,8 +82,7 @@
         <label class="field__label" for="filter-account">Account</label>
         <select class="select" id="filter-account" name="broker_account_id">
           <option value="">All accounts</option>
-          <option value="schwab-ira">Charles Schwab · IRA</option>
-          <option value="fidelity-brokerage">Fidelity · Brokerage</option>
+          <option value="__none">Main (no account)</option>
         </select>
       </div>
       <div class="field">
@@ -132,6 +133,7 @@
       <div class="bulk-bar" data-bulk-bar hidden>
         <span class="bulk-bar__count"><strong data-selected-count>2</strong> selected</span>
         <div class="bulk-bar__actions">
+          <button class="btn btn--secondary btn--sm" type="button" data-action="move-to-account">Move to account…</button>
           <button class="btn btn--secondary btn--sm" type="button" data-action="add-to-list">Add to list</button>
           <button class="btn btn--secondary btn--sm" type="button" data-action="add-tag">Add tag</button>
           <button class="btn btn--danger btn--sm" type="button" data-action="delete-trades">Delete</button>
@@ -151,6 +153,7 @@
               <th class="is-numeric" scope="col">Exit</th>
               <th class="is-numeric" scope="col" aria-sort="none"><button class="sort-btn" type="button" data-sort="net_pnl">Net P&amp;L <svg class="sort-btn__icon" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M3 4.5L6 7.5 9 4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></th>
               <th class="is-numeric" scope="col" aria-sort="none"><button class="sort-btn" type="button" data-sort="r_multiple">R <svg class="sort-btn__icon" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M3 4.5L6 7.5 9 4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></th>
+              <th scope="col">Account</th>
               <th scope="col">Setup</th>
               <th scope="col">Tags</th>
               <th scope="col">Status</th>
@@ -171,6 +174,7 @@
                 <td class="is-numeric" data-label="Exit">5,898.50</td>
                 <td class="is-numeric trade-pnl" data-label="Net P&amp;L"><span class="text-gain">+$1,375.00</span></td>
                 <td class="is-numeric" data-label="R">2.75R</td>
+                <td data-label="Account" data-field="account"><span class="text-muted">Main</span></td>
                 <td data-label="Setup">VWAP fade</td>
                 <td data-label="Tags"><span class="badge">Followed plan</span></td>
                 <td data-label="Status"><span class="badge">Closed</span></td>
@@ -188,6 +192,7 @@
                 <td class="is-numeric" data-label="Exit"><span class="text-muted">—</span></td>
                 <td class="is-numeric trade-pnl" data-label="Net P&amp;L"><span class="text-muted">—</span></td>
                 <td class="is-numeric" data-label="R"><span class="text-muted">—</span></td>
+                <td data-label="Account" data-field="account"><span class="text-muted">Main</span></td>
                 <td data-label="Setup">Breakout</td>
                 <td data-label="Tags"><span class="text-muted">—</span></td>
                 <td data-label="Status"><span class="badge badge--primary">Open</span></td>
@@ -205,6 +210,7 @@
                 <td class="is-numeric" data-label="Exit">69,980.00</td>
                 <td class="is-numeric trade-pnl" data-label="Net P&amp;L"><span class="text-gain">+$780.00</span></td>
                 <td class="is-numeric" data-label="R">1.56R</td>
+                <td data-label="Account" data-field="account"><span class="text-muted">Main</span></td>
                 <td data-label="Setup">Breakout</td>
                 <td data-label="Tags"><span class="text-muted">—</span></td>
                 <td data-label="Status"><span class="badge">Closed</span></td>
@@ -222,6 +228,7 @@
                 <td class="is-numeric" data-label="Exit">231.10</td>
                 <td class="is-numeric trade-pnl" data-label="Net P&amp;L"><span class="text-loss">-$170.00</span></td>
                 <td class="is-numeric" data-label="R">-0.85R</td>
+                <td data-label="Account" data-field="account"><span class="text-muted">Main</span></td>
                 <td data-label="Setup">Off-plan</td>
                 <td data-label="Tags"><span class="badge">Chased entry</span></td>
                 <td data-label="Status"><span class="badge">Closed</span></td>
@@ -239,6 +246,7 @@
                 <td class="is-numeric" data-label="Exit">6.05</td>
                 <td class="is-numeric trade-pnl" data-label="Net P&amp;L"><span class="text-gain">+$555.00</span></td>
                 <td class="is-numeric" data-label="R">1.85R</td>
+                <td data-label="Account" data-field="account"><span class="text-muted">Main</span></td>
                 <td data-label="Setup">Earnings drift</td>
                 <td data-label="Tags"><span class="text-muted">—</span></td>
                 <td data-label="Status"><span class="badge">Closed</span></td>
@@ -256,6 +264,7 @@
                 <td class="is-numeric" data-label="Exit">1.45</td>
                 <td class="is-numeric trade-pnl" data-label="Net P&amp;L"><span class="text-loss">-$325.00</span></td>
                 <td class="is-numeric" data-label="R">-1.30R</td>
+                <td data-label="Account" data-field="account"><span class="text-muted">Main</span></td>
                 <td data-label="Setup">Opening range</td>
                 <td data-label="Tags"><span class="badge">Moved stop</span></td>
                 <td data-label="Status"><span class="badge">Closed</span></td>
@@ -273,6 +282,7 @@
                 <td class="is-numeric" data-label="Exit">141.85</td>
                 <td class="is-numeric trade-pnl" data-label="Net P&amp;L"><span class="text-gain">+$730.00</span></td>
                 <td class="is-numeric" data-label="R">1.46R</td>
+                <td data-label="Account" data-field="account"><span class="text-muted">Main</span></td>
                 <td data-label="Setup">Breakout</td>
                 <td data-label="Tags"><span class="badge">Followed plan</span></td>
                 <td data-label="Status"><span class="badge">Closed</span></td>
@@ -290,6 +300,7 @@
                 <td class="is-numeric" data-label="Exit">20,890.25</td>
                 <td class="is-numeric trade-pnl" data-label="Net P&amp;L"><span class="text-loss">-$505.00</span></td>
                 <td class="is-numeric" data-label="R">-1.01R</td>
+                <td data-label="Account" data-field="account"><span class="text-muted">Main</span></td>
                 <td data-label="Setup">Opening range</td>
                 <td data-label="Tags"><span class="badge">Oversized</span></td>
                 <td data-label="Status"><span class="badge">Closed</span></td>
@@ -307,6 +318,7 @@
                 <td class="is-numeric" data-label="Exit">2,598.40</td>
                 <td class="is-numeric trade-pnl" data-label="Net P&amp;L"><span class="text-gain">+$83.20</span></td>
                 <td class="is-numeric" data-label="R"><span class="text-muted">—</span></td>
+                <td data-label="Account" data-field="account"><span class="text-muted">Main</span></td>
                 <td data-label="Setup"><span class="text-muted">—</span></td>
                 <td data-label="Tags"><span class="text-muted">—</span></td>
                 <td data-label="Status"><span class="badge">Closed</span></td>
@@ -324,6 +336,7 @@
                 <td class="is-numeric" data-label="Exit">5.10</td>
                 <td class="is-numeric trade-pnl" data-label="Net P&amp;L"><span class="text-gain">+$520.00</span></td>
                 <td class="is-numeric" data-label="R">2.08R</td>
+                <td data-label="Account" data-field="account"><span class="text-muted">Main</span></td>
                 <td data-label="Setup">Breakout</td>
                 <td data-label="Tags"><span class="text-muted">—</span></td>
                 <td data-label="Status"><span class="badge">Closed</span></td>
@@ -386,7 +399,8 @@
         <td class="is-numeric" data-label="Exit" data-field="avg_exit_price"></td>
         <td class="is-numeric trade-pnl" data-label="Net P&amp;L"><span data-field="net_pnl"></span><!-- add text-gain or text-loss --></td>
         <td class="is-numeric" data-label="R" data-field="r_multiple"></td>
-        <td data-label="Setup" data-field="setup"></td>
+        <td data-label="Account" data-field="account"><span class="text-muted">Main</span></td>
+                <td data-label="Setup" data-field="setup"></td>
         <td data-label="Tags" data-field="tags"></td>
         <td data-label="Status"><span class="badge" data-field="status"></span><!-- add badge--primary when open --></td>
       </tr>
