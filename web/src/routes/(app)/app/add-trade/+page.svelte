@@ -4,11 +4,15 @@
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
   import { submitTrade } from '#lib/api/trades.ts';
+  import { getUsage } from '#lib/api/accounts.ts';
   import { initAddTrade } from '#lib/legacy/addTrade.js';
+  import { initAccountPicker } from '#lib/legacy/accountPicker.js';
 
   onMount(() => {
+    initAccountPicker(document.getElementById('broker-account'));
     initAddTrade({
       submitTrade,
+      getUsage,
       onSaved: () => goto(`${resolve('/(app)/app/trades')}?saved=1`)
     });
   });
@@ -39,6 +43,12 @@
     -->
     <form class="trade-form" id="trade-form" novalidate>
       <div class="trade-form__main">
+
+        <!-- Plan usage: filled from getUsage(). The upgrade box shows at the trade limit. -->
+        <p class="usage" data-usage="trades" aria-live="polite" hidden></p>
+        <div class="alert alert--info" data-upgrade hidden>
+          <strong>You have reached your plan's trade limit.</strong> Upgrade to add more trades.
+        </div>
 
         <!-- Shown when saving fails. Fill the text and remove hidden. -->
         <div class="alert alert--error" role="alert" data-form-alert hidden></div>
@@ -77,18 +87,17 @@
                   <span class="market-only market-only--crypto">Pair</span>
                 </label>
                 <input class="input input--mono" type="text" id="symbol" name="symbol" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="AAPL" required>
-                <span class="field__hint market-only market-only--future">Root and month, e.g. ESZ6. Point value is filled in for you.</span>
+                <span class="field__hint market-only market-only--future">Root and month, e.g. ESZ6 or MESZ6.</span>
                 <span class="field__hint market-only market-only--crypto">e.g. BTC-USD or ETH-USDT</span>
+                <span class="field__hint match" data-match aria-live="polite" hidden></span>
               </div>
 
               <div class="field">
                 <label class="field__label" for="broker-account">Account</label>
                 <select class="select" id="broker-account" name="broker_account_id">
-                  <option value="">No account</option>
-                  <option value="schwab-ira" selected>Charles Schwab · IRA</option>
-                  <option value="fidelity-brokerage">Fidelity · Brokerage</option>
-                  <option value="__new">+ Add an account…</option>
+                  <option value="">No account (Main)</option>
                 </select>
+                <span class="field__hint">Optional. Trades without an account show as Main.</span>
               </div>
 
               <fieldset class="fieldset">
@@ -127,6 +136,18 @@
               <div class="field">
                 <label class="field__label" for="expiration">Expiration</label>
                 <input class="input" type="date" id="expiration" name="expiration_date">
+              </div>
+            </div>
+
+            <!-- Futures only: the user chooses the point value -->
+            <div class="form-grid market-fields market-fields--future">
+              <div class="field">
+                <label class="field__label" for="multiplier">Multiplier</label>
+                <div class="input-affix">
+                  <span class="input-affix__text" aria-hidden="true">$</span>
+                  <input class="input input--mono" type="number" id="multiplier" name="multiplier" inputmode="decimal" step="any" min="0" placeholder="50" aria-describedby="multiplier-hint">
+                </div>
+                <span class="field__hint" id="multiplier-hint">Dollars per 1.0 point, per contract. You choose it; we suggest one from the contract.</span>
               </div>
             </div>
           </div>
@@ -400,9 +421,10 @@
               <span class="field__label" id="screenshots-label">Chart screenshots</span>
               <div class="dropzone" data-dropzone>
                 <svg class="dropzone__icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M3 15l5-5 4 4 3-3 6 6" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="16" cy="9" r="1.5" fill="currentColor"/></svg>
-                <span><strong>Choose images</strong> or drag them here</span>
-                <span class="field__hint">PNG, JPG or WebP, up to 10 MB each</span>
-                <input class="dropzone__input" type="file" id="screenshots" name="screenshots" accept="image/png,image/jpeg,image/webp,image/gif" multiple aria-labelledby="screenshots-label">
+                <span><strong>Choose an image</strong> or drag it here</span>
+                <span class="field__hint">PNG, JPG or WebP, up to 10 MB. One image per trade.</span>
+                <span class="field__hint" data-screenshot-count></span>
+                <input class="dropzone__input" type="file" id="screenshots" name="screenshots" accept="image/png,image/jpeg,image/webp,image/gif" aria-labelledby="screenshots-label">
               </div>
             </div>
           </div>
@@ -432,7 +454,8 @@
             <div class="summary__row"><dt>Hold time</dt><dd data-summary="hold-time">—</dd></div>
           </dl>
 
-          <p class="summary__note">P&amp;L, averages and R-multiple are calculated on our servers from your fills when you save.</p>
+          <p class="summary__warning" data-summary-warning hidden></p>
+          <p class="summary__note">A preview from your fills. Saved numbers are calculated on our servers.</p>
 
           <div class="summary__actions">
             <button class="btn btn--primary btn--lg btn--block" type="submit">Save trade</button>

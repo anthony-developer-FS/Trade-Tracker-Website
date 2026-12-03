@@ -1,0 +1,289 @@
+[
+  {
+    "name": "long stock, closed",
+    "input": {
+      "direction": "long",
+      "multiplier": 1,
+      "plannedRisk": 50,
+      "fills": [
+        {
+          "side": "buy",
+          "quantity": 10,
+          "price": 100,
+          "fees": 1,
+          "executedAt": "2026-12-01T09:30:00"
+        },
+        {
+          "side": "sell",
+          "quantity": 10,
+          "price": 110,
+          "fees": 1,
+          "executedAt": "2026-12-01T10:30:00"
+        }
+      ]
+    },
+    "expected": {
+      "quantity": 10,
+      "avgEntry": 100,
+      "avgExit": 110,
+      "gross": 100,
+      "fees": 2,
+      "net": 98,
+      "status": "closed",
+      "rMultiple": 1.96,
+      "holdMinutes": 60,
+      "closeExceedsOpen": false
+    }
+  },
+  {
+    "name": "short stock, closed",
+    "input": {
+      "direction": "short",
+      "multiplier": 1,
+      "plannedRisk": null,
+      "fills": [
+        {
+          "side": "sell",
+          "quantity": 10,
+          "price": 50,
+          "fees": 0,
+          "executedAt": "2026-12-01T09:30:00"
+        },
+        {
+          "side": "buy",
+          "quantity": 10,
+          "price": 45,
+          "fees": 0,
+          "executedAt": "2026-12-01T09:45:00"
+        }
+      ]
+    },
+    "expected": {
+      "quantity": 10,
+      "avgEntry": 50,
+      "avgExit": 45,
+      "gross": 50,
+      "fees": 0,
+      "net": 50,
+      "status": "closed",
+      "rMultiple": null,
+      "holdMinutes": 15
+    }
+  },
+  {
+    "name": "scale in twice, exit once",
+    "input": {
+      "direction": "long",
+      "multiplier": 1,
+      "plannedRisk": null,
+      "fills": [
+        {
+          "side": "buy",
+          "quantity": 10,
+          "price": 100,
+          "fees": 0,
+          "executedAt": "2026-12-01T09:30:00"
+        },
+        {
+          "side": "buy",
+          "quantity": 10,
+          "price": 102,
+          "fees": 0,
+          "executedAt": "2026-12-01T09:40:00"
+        },
+        {
+          "side": "sell",
+          "quantity": 20,
+          "price": 105,
+          "fees": 0,
+          "executedAt": "2026-12-01T10:00:00"
+        }
+      ]
+    },
+    "expected": {
+      "quantity": 20,
+      "avgEntry": 101,
+      "avgExit": 105,
+      "gross": 80,
+      "net": 80,
+      "status": "closed"
+    }
+  },
+  {
+    "name": "open trade has no exit",
+    "input": {
+      "direction": "long",
+      "multiplier": 1,
+      "plannedRisk": null,
+      "fills": [
+        {
+          "side": "buy",
+          "quantity": 5,
+          "price": 20,
+          "fees": 1,
+          "executedAt": "2026-12-01T09:30:00"
+        }
+      ]
+    },
+    "expected": {
+      "quantity": 5,
+      "avgEntry": 20,
+      "avgExit": null,
+      "gross": 0,
+      "fees": 1,
+      "net": -1,
+      "status": "open",
+      "holdMinutes": null
+    }
+  },
+  {
+    "name": "ES future, short, multiplier 50",
+    "input": {
+      "direction": "short",
+      "multiplier": 50,
+      "plannedRisk": null,
+      "fills": [
+        {
+          "side": "sell",
+          "quantity": 1,
+          "price": 6000,
+          "fees": 2.25,
+          "executedAt": "2026-12-01T09:30:00"
+        },
+        {
+          "side": "buy",
+          "quantity": 1,
+          "price": 5990,
+          "fees": 2.25,
+          "executedAt": "2026-12-01T09:35:00"
+        }
+      ]
+    },
+    "expected": {
+      "gross": 500,
+      "fees": 4.5,
+      "net": 495.5,
+      "status": "closed"
+    }
+  },
+  {
+    "name": "MES future with a chosen multiplier of 5",
+    "input": {
+      "direction": "long",
+      "multiplier": 5,
+      "plannedRisk": null,
+      "fills": [
+        {
+          "side": "buy",
+          "quantity": 2,
+          "price": 6000,
+          "fees": 0,
+          "executedAt": "2026-12-01T09:30:00"
+        },
+        {
+          "side": "sell",
+          "quantity": 2,
+          "price": 6004,
+          "fees": 0,
+          "executedAt": "2026-12-01T09:31:00"
+        }
+      ]
+    },
+    "expected": {
+      "gross": 40,
+      "net": 40,
+      "status": "closed"
+    }
+  },
+  {
+    "name": "option, multiplier 100",
+    "input": {
+      "direction": "long",
+      "multiplier": 100,
+      "plannedRisk": null,
+      "fills": [
+        {
+          "side": "buy",
+          "quantity": 3,
+          "price": 2.5,
+          "fees": 1.95,
+          "executedAt": "2026-12-01T09:30:00"
+        },
+        {
+          "side": "sell",
+          "quantity": 3,
+          "price": 3.1,
+          "fees": 1.95,
+          "executedAt": "2026-12-01T11:00:00"
+        }
+      ]
+    },
+    "expected": {
+      "gross": 180,
+      "fees": 3.9,
+      "net": 176.1,
+      "status": "closed",
+      "holdMinutes": 90
+    }
+  },
+  {
+    "name": "closing more than opened",
+    "input": {
+      "direction": "long",
+      "multiplier": 1,
+      "plannedRisk": null,
+      "fills": [
+        {
+          "side": "buy",
+          "quantity": 10,
+          "price": 100,
+          "fees": 0,
+          "executedAt": "2026-12-01T09:30:00"
+        },
+        {
+          "side": "sell",
+          "quantity": 15,
+          "price": 110,
+          "fees": 0,
+          "executedAt": "2026-12-01T10:00:00"
+        }
+      ]
+    },
+    "expected": {
+      "quantity": 10,
+      "gross": 100,
+      "status": "closed",
+      "closeExceedsOpen": true
+    }
+  },
+  {
+    "name": "fees add up to 0.3, not 0.30000000000000004",
+    "input": {
+      "direction": "long",
+      "multiplier": 1,
+      "plannedRisk": null,
+      "fills": [
+        {
+          "side": "buy",
+          "quantity": 1,
+          "price": 10,
+          "fees": 0.1,
+          "executedAt": "2026-12-01T09:30:00"
+        },
+        {
+          "side": "sell",
+          "quantity": 1,
+          "price": 10,
+          "fees": 0.2,
+          "executedAt": "2026-12-01T09:31:00"
+        }
+      ]
+    },
+    "expected": {
+      "gross": 0,
+      "fees": 0.3,
+      "net": -0.3,
+      "status": "closed"
+    }
+  }
+]

@@ -33,10 +33,11 @@
  *     symbol: 'AAPL',                 // upper-cased, as typed
  *     option_type: 'call' | 'put' | null,   // options only
  *     strike: number | null,                // options only
- *     expiration_date: 'YYYY-MM-DD' | null  // options only
+ *     expiration_date: 'YYYY-MM-DD' | null, // options only
+ *     multiplier: number | null             // futures only: dollars per 1.0 point, chosen by the user; null otherwise
  *   },
  *   direction: 'long' | 'short',
- *   broker_account_id: string | null,
+ *   broker_account_id: string | null,   // null = no account (shown as "Main")
  *   fills: [{
  *     side: 'buy' | 'sell',
  *     executed_at: 'YYYY-MM-DDTHH:mm:ss',   // wall-clock time in time_zone
