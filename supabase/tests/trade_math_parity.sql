@@ -13,7 +13,7 @@ insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000f1
 set local role authenticated;
 do $$ begin perform set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000f1', true); end $$;
 
-select set_config('parity.fixtures', :'fixtures', true);
+select set_config('parity.fixtures', :'fixtures', true) as _ \gset
 
 do $$
 declare
@@ -31,7 +31,7 @@ begin
     v_instrument := public.get_or_create_instrument(
       'stock', 'PARITY' || i, null, null, null, null, (c->'input'->>'multiplier')::numeric);
     insert into public.trades (instrument_id, direction)
-      values (v_instrument, c->'input'->>'direction') returning id into v_trade;
+      values (v_instrument, (c->'input'->>'direction')::public.trade_direction) returning id into v_trade;
     for f in select * from jsonb_array_elements(c->'input'->'fills') loop
       insert into public.executions (trade_id, side, quantity, price, fees, executed_at)
         values (v_trade, (f->>'side')::public.execution_side, (f->>'quantity')::numeric,
