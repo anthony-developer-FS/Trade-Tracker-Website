@@ -47,3 +47,14 @@ describe('option matching', () => {
     expect(describeOption({ underlying: 'SPY', type: 'put', strike: 152.5, expiration: '2027-01-05' })).toBe('SPY 152.5P Jan 5');
   });
 });
+
+import { normalizeFuturesSymbol } from './contracts';
+
+describe('futures symbol clean-up', () => {
+  test('strips spaces and a leading slash, and upper-cases', () => {
+    expect(normalizeFuturesSymbol(' /es z6 ')).toBe('ESZ6');
+  });
+  test('a thinkorswim style /ESZ6 still matches the E-mini', () => {
+    expect(suggestFutures('/ESZ6')).toMatchObject({ root: 'ES' });
+  });
+});

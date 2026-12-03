@@ -133,7 +133,7 @@
       "fees": 1,
       "net": -1,
       "status": "open",
-      "holdMinutes": 0
+      "holdMinutes": null
     }
   },
   {

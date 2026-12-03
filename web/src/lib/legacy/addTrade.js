@@ -12,8 +12,8 @@
  *
  * The send step is deps.submitTrade (src/lib/api/trades.ts), where the payload shape is documented.
  */
-import { summarizeTrade } from '#lib/trade/trade-math.ts';
-import { describeOption, parseOccSymbol, suggestFutures } from '#lib/trade/contracts.ts';
+import { parseFillInput, summarizeTrade } from '#lib/trade/trade-math.ts';
+import { describeOption, normalizeFuturesSymbol, parseOccSymbol, suggestFutures } from '#lib/trade/contracts.ts';
 import { formatHold, formatMoney, formatPrice, formatR } from '#lib/trade/format.ts';
 import {
   FREE_MAX_SCREENSHOTS,
@@ -226,7 +226,7 @@ export function initAddTrade(deps) {
       if (spec) {
         text = 'Suggested for ' + spec.root + ': ' + spec.name + ', $' + spec.multiplier + ' per point. Change it if yours differs.';
         // Only fill a multiplier the user has not typed themselves.
-        if (multiplierInput.value === '' || multiplierInput.dataset.auto === '1') {
+        if (!multiplierInput.dataset.edited && (multiplierInput.value === '' || multiplierInput.dataset.auto === '1')) {
           multiplierInput.value = String(spec.multiplier);
           multiplierInput.dataset.auto = '1';
         }
@@ -267,7 +267,11 @@ export function initAddTrade(deps) {
   }
 
   if (multiplierInput) {
-    multiplierInput.addEventListener('input', function () { delete multiplierInput.dataset.auto; });
+    // Once the user types in the field, a suggestion never overwrites it again (even if they empty it to retype).
+    multiplierInput.addEventListener('input', function () {
+      delete multiplierInput.dataset.auto;
+      multiplierInput.dataset.edited = '1';
+    });
   }
 
   // The multiplier for the live preview: stocks and crypto 1, options 100, futures what the user entered.
@@ -301,16 +305,14 @@ export function initAddTrade(deps) {
     // Only fills that are complete count toward the preview.
     var complete = fills().map(function (row) {
       function get(key) { return row.querySelector('[name$="[' + key + ']"]').value.trim(); }
-      return {
+      return parseFillInput({
         side: get('side'),
-        quantity: numberOrNull(get('quantity')),
-        price: numberOrNull(get('price')),
-        fees: numberOrNull(get('fees')) || 0,
+        quantity: get('quantity'),
+        price: get('price'),
+        fees: get('fees'),
         executedAt: get('executed_at') ? withSeconds(get('executed_at')) : ''
-      };
-    }).filter(function (f) {
-      return f.executedAt && f.quantity > 0 && f.price >= 0 && Number.isFinite(f.fees);
-    });
+      });
+    }).filter(Boolean);
 
     var dash = '\u2014';
     if (!complete.length || mult === null) {
@@ -558,6 +560,7 @@ export function initAddTrade(deps) {
   function buildPayload(intent) {
     var assetClass = field('asset_class').value;
     var isOption = assetClass === 'option';
+    var isFuture = assetClass === 'future';
 
     return {
       schema_version: 1,
@@ -566,7 +569,7 @@ export function initAddTrade(deps) {
       time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone || null,
       instrument: {
         asset_class: assetClass,
-        symbol: value('symbol').toUpperCase(),
+        symbol: isFuture ? normalizeFuturesSymbol(value('symbol')) : value('symbol').toUpperCase(),
         option_type: isOption ? field('option_type').value : null,
         strike: isOption ? numberOrNull(value('strike')) : null,
         expiration_date: isOption ? (value('expiration') || null) : null,
@@ -681,6 +684,7 @@ export function initAddTrade(deps) {
     fills().forEach(function (row) { row.querySelector('[name$="[executed_at]"]').value = nowLocal(); });
     renumberFills();
     delete multiplierInput.dataset.auto;
+    delete multiplierInput.dataset.edited;
 
     chipInput.querySelectorAll('.chip').forEach(function (chip) { chip.remove(); });
     tags = [];
@@ -695,7 +699,7 @@ export function initAddTrade(deps) {
 
   form.addEventListener('submit', function (event) {
     event.preventDefault();
-    if (saving) return;
+    if (saving || blocked) return;
 
     var intent = event.submitter && event.submitter.value === 'save-and-new' ? 'save-and-new' : 'save';
     clearAlert();
@@ -727,7 +731,10 @@ export function initAddTrade(deps) {
     }, function (error) {
       // Limit errors carry a readable message and a hint; show the message as is.
       showAlert('error', (error && error.message) || limitMessage(error && error.hint, 'The trade could not be saved. Try again.'));
-      if (error && error.hint === 'trade_limit_reached' && upgradeBox) upgradeBox.hidden = false;
+      if (error && error.hint === 'trade_limit_reached') {
+        usage.trades = Math.max(usage.trades, FREE_MAX_TRADES);
+        applyUsage();
+      }
     }).then(function () {
       setSaving(false);
     });

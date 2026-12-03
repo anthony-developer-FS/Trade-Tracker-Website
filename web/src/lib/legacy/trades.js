@@ -46,6 +46,7 @@ export function initTrades() {
 
   function renderFilter() {
     var current = filter.value;
+    filter.options[1].textContent = NO_ACCOUNT_LABEL + ' (no account)';
     while (filter.options.length > 2) filter.remove(2);
     accounts.forEach(function (a) {
       var option = document.createElement('option');
@@ -86,9 +87,11 @@ export function initTrades() {
     }
   }
 
-  function say(message) {
+  function say(message, isError) {
     if (!pageAlert) return;
     pageAlert.textContent = message;
+    pageAlert.className = 'alert ' + (isError ? 'alert--error' : 'alert--success');
+    pageAlert.setAttribute('role', isError ? 'alert' : 'status');
     pageAlert.hidden = false;
   }
 
@@ -107,6 +110,8 @@ export function initTrades() {
   }
 
   filter.addEventListener('change', applyFilter);
+  // The form's Clear button resets the select without a change event.
+  if (filter.form) filter.form.addEventListener('reset', function () { setTimeout(applyFilter); });
 
   var moveButton = document.querySelector('[data-action="move-to-account"]');
   if (moveButton) {
@@ -129,7 +134,7 @@ export function initTrades() {
           });
         });
       }).catch(function (error) {
-        say((error && error.message) || 'Could not move the trades. Try again.');
+        say((error && error.message) || 'Could not move the trades. Try again.', true);
       });
     });
   }

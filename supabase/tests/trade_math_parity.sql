@@ -45,8 +45,8 @@ begin
     assert e->>'net'   is null or v_t.net_pnl   = (e->>'net')::numeric,   'net: '   || (c->>'name');
     assert e->>'status' is null or v_t.status::text = e->>'status',       'status: ' || (c->>'name');
     assert e->>'quantity' is null or v_t.quantity = (e->>'quantity')::numeric, 'quantity: ' || (c->>'name');
-    assert e->>'avgEntry' is null or v_t.avg_entry_price = (e->>'avgEntry')::numeric, 'entry: ' || (c->>'name');
-    assert e->>'avgExit'  is null or v_t.avg_exit_price  = (e->>'avgExit')::numeric,  'exit: '  || (c->>'name');
+    assert not jsonb_exists(e, 'avgEntry') or v_t.avg_entry_price is not distinct from (e->>'avgEntry')::numeric, 'entry: ' || (c->>'name');
+    assert not jsonb_exists(e, 'avgExit') or v_t.avg_exit_price is not distinct from (e->>'avgExit')::numeric, 'exit: '  || (c->>'name');
   end loop;
   raise notice 'trade math parity: % cases ok', i;
 end $$;

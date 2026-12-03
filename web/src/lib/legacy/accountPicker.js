@@ -82,14 +82,19 @@ export function openAccountDialog(existing) {
       showErrors(check.ok ? {} : check.errors);
       if (!check.ok) { var first = form.querySelector('[aria-invalid="true"]'); if (first) first.focus(); return; }
       save.disabled = true;
+      cancel.disabled = true;
       createAccount(input).then(close, function (error) {
         alertBox.textContent = error && error.message ? error.message : 'Could not add the account. Try again.';
         alertBox.hidden = false;
         save.disabled = false;
+        cancel.disabled = false;
       });
     });
     cancel.addEventListener('click', function () { close(null); });
-    dialog.addEventListener('cancel', function () { result = null; }); // Escape
+    // Escape: ignored while the account is being created, so it cannot be lost.
+    dialog.addEventListener('cancel', function (event) {
+      if (save.disabled) event.preventDefault(); else result = null;
+    });
     dialog.addEventListener('close', function () { dialog.remove(); resolve(result); });
 
     dialog.showModal();
@@ -155,7 +160,7 @@ export function chooseAccountDialog(title) {
     var ok = el('button', { class: 'btn btn--primary', type: 'submit', text: 'Move' });
     var form = el('form', { class: 'dialog__form' }, [
       el('h2', { class: 'dialog__title', id: 'choose-account-title', text: title }),
-      field('choose-account', 'Account', select, 'Choose Main to take them out of any account.'),
+      field('choose-account', 'Account', select, 'Choose ' + NO_ACCOUNT_LABEL + ' to take them out of any account.'),
       el('div', { class: 'dialog__actions' }, [cancel, ok])
     ]);
     var dialog = el('dialog', { class: 'dialog', 'aria-labelledby': 'choose-account-title' }, [form]);

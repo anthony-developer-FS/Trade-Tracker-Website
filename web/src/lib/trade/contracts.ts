@@ -27,9 +27,12 @@ export const FUTURES_SPECS: FuturesSpec[] = [
   { root: '6E', name: 'Euro FX', multiplier: 125000 }
 ];
 
-function clean(symbol: string): string {
-  return symbol.replace(/\s+/g, '').toUpperCase();
+/** Futures symbols as typed: ' /es z6 ' -> 'ESZ6' (spaces and a leading slash, as thinkorswim writes it, are dropped). */
+export function normalizeFuturesSymbol(symbol: string): string {
+  return symbol.replace(/\s+/g, '').replace(/^\//, '').toUpperCase();
 }
+
+const clean = normalizeFuturesSymbol;
 
 // ESZ6 / ESZ26 -> ES + month code + 1 or 2 digit year. Same rule as get_or_create_instrument().
 export function parseFuturesSymbol(symbol: string): { root: string; month: string | null; year: string | null } | null {
