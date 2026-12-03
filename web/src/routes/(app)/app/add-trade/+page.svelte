@@ -5,8 +5,10 @@
   import { goto } from '$app/navigation';
   import { submitTrade } from '#lib/api/trades.ts';
   import { initAddTrade } from '#lib/legacy/addTrade.js';
+  import { initAccountPicker } from '#lib/legacy/accountPicker.js';
 
   onMount(() => {
+    initAccountPicker(document.getElementById('broker-account'));
     initAddTrade({
       submitTrade,
       onSaved: () => goto(`${resolve('/(app)/app/trades')}?saved=1`)
@@ -84,11 +86,9 @@
               <div class="field">
                 <label class="field__label" for="broker-account">Account</label>
                 <select class="select" id="broker-account" name="broker_account_id">
-                  <option value="">No account</option>
-                  <option value="schwab-ira" selected>Charles Schwab · IRA</option>
-                  <option value="fidelity-brokerage">Fidelity · Brokerage</option>
-                  <option value="__new">+ Add an account…</option>
+                  <option value="">No account (Main)</option>
                 </select>
+                <span class="field__hint">Optional. Trades without an account show as Main.</span>
               </div>
 
               <fieldset class="fieldset">

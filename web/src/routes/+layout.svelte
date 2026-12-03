@@ -12,6 +12,7 @@
   import '#lib/styles/components/layout.css';
   import '#lib/styles/components/tabs.css';
   import '#lib/styles/components/table.css';
+  import '#lib/styles/components/dialog.css';
   import '#lib/styles/pages/auth.css';
   import '#lib/styles/pages/landing.css';
   import '#lib/styles/pages/legal.css';

@@ -194,16 +194,16 @@ export function initAddTrade(deps) {
   }
 
   /* ---------------------------------------------------------------------------
-   * "+ Add an account / setup" are not available yet
+   * "+ Add a setup" is not available yet (accounts are handled by accountPicker.js)
    * ------------------------------------------------------------------------- */
 
-  [document.getElementById('broker-account'), document.getElementById('setup')].forEach(function (select) {
+  [document.getElementById('setup')].forEach(function (select) {
     if (!select) return;
     select.dataset.previous = select.value;
     select.addEventListener('change', function () {
       if (select.value === '__new') {
         select.value = select.dataset.previous || '';
-        showAlert('info', 'Creating accounts and setups from here is coming soon. Pick one from the list for now.');
+        showAlert('info', 'Creating setups from here is coming soon. Pick one from the list for now.');
       } else {
         select.dataset.previous = select.value;
       }
