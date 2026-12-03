@@ -5,6 +5,7 @@
   import { asset } from '$app/paths';
   import { submitImport } from '#lib/api/trades.ts';
   import { initImport } from '#lib/legacy/import.js';
+  import { initAccountPicker } from '#lib/legacy/accountPicker.js';
 
   // The spreadsheet reader (SheetJS, self-hosted in static/vendor) is only loaded on this page.
   function loadSheetJs(): Promise<void> {
@@ -19,6 +20,7 @@
   }
 
   onMount(() => {
+    initAccountPicker(document.getElementById('import-account'));
     const controller = new AbortController();
     loadSheetJs()
       .catch((error) => console.error('[TradeLab]', error))
@@ -127,11 +129,9 @@
             <div class="field">
               <label class="field__label" for="import-account">Account</label>
               <select class="select" id="import-account" name="broker_account_id" data-setting="broker_account_id">
-                <option value="">No account</option>
-                <option value="schwab-ira" selected>Charles Schwab · IRA</option>
-                <option value="fidelity-brokerage">Fidelity · Brokerage</option>
+                <option value="">No account (Main)</option>
               </select>
-              <span class="field__hint">Every trade in this file goes to this account.</span>
+              <span class="field__hint">Optional. Every trade in this file goes to this account; with none, they show as Main.</span>
             </div>
 
             <div class="field">

@@ -1,8 +1,8 @@
 {
   "meta": {
     "title": "TradeLab Feature Checklists",
-    "asOf": "2026-12-01",
-    "basis": "main @ 8192aaa (SvelteKit app in web/)",
+    "asOf": "2026-12-02",
+    "basis": "branch claude/project-thread-fjzqst, based on develop (SvelteKit app in web/)",
     "statuses": [
       {
         "key": "built",
@@ -335,9 +335,9 @@
             },
             {
               "name": "List, Account and Setup filters",
-              "desc": "Narrow the log to one list, broker account or setup.",
+              "desc": "Narrow the log to one list, account or setup. The Account filter includes Main (trades with no account).",
               "status": "ui",
-              "note": "Options are sample values."
+              "note": "List and Setup options are sample values. The Account filter lists the user's accounts plus \"Main (no account)\" and filters the sample rows."
             },
             {
               "name": "Status filter",
@@ -382,6 +382,12 @@
               "note": "Ten sample rows. The trade_log database view that will feed it is already built."
             },
             {
+              "name": "Account column",
+              "desc": "Shows the account each trade is filed under, or Main when it has none.",
+              "status": "ui",
+              "note": "Sample rows. Assignments are held in memory for the page visit until the server is connected."
+            },
+            {
               "name": "Sort by column",
               "desc": "Date, Symbol, Net P&L and R.",
               "status": "ui"
@@ -393,8 +399,15 @@
             },
             {
               "name": "Row selection and bulk bar",
-              "desc": "Select rows (or all on the page) to reveal Add to list, Add tag and Delete.",
-              "status": "ui"
+              "desc": "Select rows (or all on the page) to reveal Move to account, Add to list, Add tag and Delete, with a live count.",
+              "status": "ui",
+              "note": "Selection and the count work. Only Move to account does something so far."
+            },
+            {
+              "name": "Move to account",
+              "desc": "Bulk action: file the selected trades under an account, or back to Main. The picker can create an account on the spot. Confirms with \"N trades moved to X.\"",
+              "status": "ui",
+              "note": "Works on the sample rows. Calls the assignTradesToAccount stub; the server stores it later."
             },
             {
               "name": "Bulk delete",
@@ -469,15 +482,33 @@
             },
             {
               "name": "Account",
-              "desc": "Which broker account the trade belongs to.",
+              "desc": "Optional. Which account (a broker or a strategy) the trade is filed under. With none, the trade shows as Main.",
               "status": "ui",
-              "note": "Sample accounts. \"Add an account\" says it is coming soon."
+              "note": "Account list comes from a stub held in memory until the server is connected."
+            },
+            {
+              "name": "Add an account from the form",
+              "desc": "\"+ Add an account\" opens a small form: name (up to 60 characters, unique), broker, optional last 4 digits, paper flag. The new account is selected. Shared with Import and Trades.",
+              "status": "ui",
+              "note": "Stub: stored in memory for the visit."
+            },
+            {
+              "name": "Account limit",
+              "desc": "Free plan: 2 accounts. At the limit the option reads \"Account limit reached (2 of 2 accounts used)\" and is disabled.",
+              "status": "ui",
+              "note": "Limit is a constant (FREE_MAX_ACCOUNTS). The server must enforce it too."
             },
             {
               "name": "Options and futures matching",
-              "desc": "Option symbols are normalized and futures get their point value (ES, NQ ...) automatically, so the user never types a multiplier.",
-              "status": "planned",
-              "note": "Promised on the landing page and in the form's hints. Database function get_or_create_instrument and futures_specs are built; the page does not call them yet."
+              "desc": "Futures: the contract root (ESZ6, MESZ6) shows a suggested multiplier and name under the symbol. Options: an OCC symbol like AAPL  261218C00150000 fills type, strike and expiry, and a line such as \"AAPL 150C Dec 18, 100 shares per contract\" confirms the contract.",
+              "status": "built",
+              "note": "Matching runs in the browser (lib/trade/contracts.ts, a copy of the 17 futures_specs). The server normalizes the symbol on save."
+            },
+            {
+              "name": "Futures multiplier",
+              "desc": "Futures show a Multiplier field (dollars per 1.0 point). The user chooses it, so 1 micro or 2 contracts of any size work. A known contract only suggests a value; an unknown one starts empty. Required for futures and sent with the trade.",
+              "status": "built",
+              "note": "Backend open question: store the multiplier per trade (the instrument table is shared between users)."
             }
           ]
         },
@@ -534,9 +565,9 @@
             },
             {
               "name": "Chart screenshots",
-              "desc": "Drag and drop or browse. Thumbnails with remove. Images only, up to 10 MB each and 10 per trade.",
+              "desc": "Drag and drop or browse. Thumbnail with remove. Images only, up to 10 MB. Free plan: 1 screenshot per trade and 5 in total, with a \"1 of 1 on this trade, 1 of 5 screenshots used\" line.",
               "status": "built",
-              "note": "Checked in the browser; uploading is waiting on the server connection."
+              "note": "Checked in the browser, limits are constants (FREE_MAX_SCREENSHOTS, FREE_MAX_SCREENSHOTS_PER_TRADE). Uploading waits on the server."
             }
           ]
         },
@@ -550,15 +581,21 @@
             },
             {
               "name": "Trade summary panel",
-              "desc": "Sidebar showing a Draft badge with the fill count, ready to show P&L, averages, R-multiple and hold time.",
-              "status": "ui",
-              "note": "The figures stay as dashes; they are calculated by the server on save."
+              "desc": "Sidebar showing the status (Draft, Open or Closed), Net and Gross P&L, fees, average entry and exit, position size, R-multiple and hold time, updating as the fills are typed.",
+              "status": "built",
+              "note": "A preview. The saved numbers are calculated by the server."
             },
             {
               "name": "Live P&L preview",
-              "desc": "Figures in the summary panel update as the fills are typed.",
-              "status": "removed",
-              "note": "Specified as MVP item A4. Dropped from the browser because the README keeps all trade math on the server. Could return as a server-calculated preview."
+              "desc": "Figures in the summary panel update as the fills are typed, using the same math as the database (including the multiplier). Warns when more is closed than opened.",
+              "status": "built",
+              "note": "Brought back in December 2026 after being removed: some math now lives in the browser (lib/trade/trade-math.ts) and is tested against the database function with shared example trades."
+            },
+            {
+              "name": "Trade limit meter",
+              "desc": "Shows \"X of 150 trades used\" above the form. At the limit the save buttons are disabled and an upgrade message appears.",
+              "status": "ui",
+              "note": "Counts come from the getUsage stub (always 0 today). Limit is a constant (FREE_MAX_TRADES = 150, not final)."
             },
             {
               "name": "Save trade",
@@ -588,8 +625,8 @@
               "status": "later"
             },
             {
-              "name": "Create account / setup / list from the form",
-              "desc": "Add a new one without leaving the page.",
+              "name": "Create setup / list from the form",
+              "desc": "Add a new setup or list without leaving the page (accounts are done).",
               "status": "later"
             },
             {
@@ -630,8 +667,8 @@
             {
               "name": "About this file",
               "desc": "Account, where the file came from (7 brokers or \"not sure\"), the time zone of the times in the sheet, and how text dates are written (month first, day first, year first or work it out).",
-              "status": "built",
-              "note": "Account list is sample data."
+              "status": "ui",
+              "note": "The account picker can create an account (stub, in memory). With none chosen, trades show as Main."
             },
             {
               "name": "Starter sheet download",
