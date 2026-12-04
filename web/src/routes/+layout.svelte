@@ -2,6 +2,8 @@
   import { onMount } from 'svelte';
   import { startAuth } from '#lib/auth/session.svelte.ts';
   import { theme } from '#lib/theme.svelte.ts';
+  import { PUBLIC_SITE_ENV } from '$app/env/public';
+  import { isStaging } from '#lib/site-env';
 
   import '#lib/styles/themes/popmarket.css';
   import '#lib/styles/base.css';
@@ -25,6 +27,12 @@
     return theme.init();
   });
 </script>
+
+<svelte:head>
+  {#if isStaging(PUBLIC_SITE_ENV)}
+    <meta name="robots" content="noindex, nofollow" />
+  {/if}
+</svelte:head>
 
 <a class="skip-link" href="#main">Skip to content</a>
 
