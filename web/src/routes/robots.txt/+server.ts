@@ -1,5 +1,5 @@
 import { PUBLIC_SITE_ENV } from '$app/env/public';
-import { robotsTxt } from '#lib/site-env';
+import { robotsTxt } from '#lib/site-env.ts';
 
 export const prerender = true;
 
