@@ -20,7 +20,7 @@ export function initTrades() {
   var pageAlert = document.querySelector('[data-page-alert]');
 
   var accounts = [];
-  var assignment = {}; // trade id -> account id (absent = Main)
+  var assignment = {}; // trade id -> account id (absent = no account)
 
   function rows() {
     return Array.prototype.slice.call(tbody.querySelectorAll('tr[data-trade-id]'));
@@ -46,7 +46,7 @@ export function initTrades() {
 
   function renderFilter() {
     var current = filter.value;
-    filter.options[1].textContent = NO_ACCOUNT_LABEL + ' (no account)';
+    filter.options[1].textContent = NO_ACCOUNT_LABEL;
     while (filter.options.length > 2) filter.remove(2);
     accounts.forEach(function (a) {
       var option = document.createElement('option');

@@ -1,8 +1,8 @@
 {
   "meta": {
     "title": "TradeLab Feature Checklists",
-    "asOf": "2026-12-02",
-    "basis": "branch claude/project-thread-fjzqst, based on develop (SvelteKit app in web/)",
+    "asOf": "2026-12-03",
+    "basis": "branch claude/project-thread-0k7auw, based on develop (SvelteKit app in web/)",
     "statuses": [
       {
         "key": "built",
@@ -337,7 +337,7 @@
               "name": "List, Account and Setup filters",
               "desc": "Narrow the log to one list, account or setup. The Account filter includes Main (trades with no account).",
               "status": "ui",
-              "note": "List and Setup options are sample values. The Account filter lists the user's accounts plus \"Main (no account)\" and filters the sample rows."
+              "note": "List and Setup options are sample values. The Account filter defaults to All accounts and lists \"No account\" plus the user's real accounts; it still filters sample rows until the page loads real trades (needs GET /trades)."
             },
             {
               "name": "Status filter",
@@ -385,7 +385,7 @@
               "name": "Account column",
               "desc": "Shows the account each trade is filed under, or Main when it has none.",
               "status": "ui",
-              "note": "Sample rows. Assignments are held in memory for the page visit until the server is connected."
+              "note": "Sample rows. Untagged trades show \"No account\"."
             },
             {
               "name": "Sort by column",
@@ -407,7 +407,7 @@
               "name": "Move to account",
               "desc": "Bulk action: file the selected trades under an account, or back to Main. The picker can create an account on the spot. Confirms with \"N trades moved to X.\"",
               "status": "ui",
-              "note": "Works on the sample rows. Calls the assignTradesToAccount stub; the server stores it later."
+              "note": "Calls POST /accounts/assign (one account per trade; No account takes it out of any account). Connected to the TradeLab API; it goes live once the site is given the API address (PUBLIC_API_URL). The rows are still samples, so the server ignores their ids."
             },
             {
               "name": "Bulk delete",
@@ -483,20 +483,20 @@
             {
               "name": "Account",
               "desc": "Optional. Which account (a broker or a strategy) the trade is filed under. With none, the trade shows as Main.",
-              "status": "ui",
-              "note": "Account list comes from a stub held in memory until the server is connected."
+              "status": "built",
+              "note": "Real account list from GET /accounts. Connected to the TradeLab API; it goes live once the site is given the API address (PUBLIC_API_URL). Trades with no account show as \"No account\"; every trade is always in All accounts. One account per trade."
             },
             {
               "name": "Add an account from the form",
               "desc": "\"+ Add an account\" opens a small form: name (up to 60 characters, unique), broker, optional last 4 digits, paper flag. The new account is selected. Shared with Import and Trades.",
-              "status": "ui",
-              "note": "Stub: stored in memory for the visit."
+              "status": "built",
+              "note": "POST /accounts. Server field errors (bad name, duplicate name) show next to the field. Connected to the TradeLab API; it goes live once the site is given the API address (PUBLIC_API_URL)."
             },
             {
               "name": "Account limit",
               "desc": "Free plan: 2 accounts. At the limit the option reads \"Account limit reached (2 of 2 accounts used)\" and is disabled.",
-              "status": "ui",
-              "note": "Limit is a constant (FREE_MAX_ACCOUNTS). The server must enforce it too."
+              "status": "built",
+              "note": "Limit read from GET /usage (null = unlimited); the server enforces it."
             },
             {
               "name": "Options and futures matching",
@@ -509,6 +509,12 @@
               "desc": "Futures show a Multiplier field (dollars per 1.0 point). The user chooses it, so 1 micro or 2 contracts of any size work. A known contract only suggests a value; an unknown one starts empty. Required for futures and sent with the trade.",
               "status": "built",
               "note": "Backend open question: store the multiplier per trade (the instrument table is shared between users)."
+            },
+            {
+              "name": "Manage and delete accounts",
+              "desc": "\"Manage accounts…\" in the account picker lists accounts with Delete. The warning says the trades stay in All accounts (shown as No account) and only that account's separate performance and stats are lost. No archiving.",
+              "status": "built",
+              "note": "DELETE /accounts/:id. Connected to the TradeLab API; it goes live once the site is given the API address (PUBLIC_API_URL)."
             }
           ]
         },
@@ -567,7 +573,7 @@
               "name": "Chart screenshots",
               "desc": "Drag and drop or browse. Thumbnail with remove. Images only, up to 10 MB. Free plan: 1 screenshot per trade and 5 in total, with a \"1 of 1 on this trade, 1 of 5 screenshots used\" line.",
               "status": "built",
-              "note": "Checked in the browser, limits are constants (FREE_MAX_SCREENSHOTS, FREE_MAX_SCREENSHOTS_PER_TRADE). Uploading waits on the server."
+              "note": "Sent with the trade as multipart. Total screenshot limit comes from GET /usage; the 1-per-trade limit is still a constant. Connected to the TradeLab API; it goes live once the site is given the API address (PUBLIC_API_URL)."
             }
           ]
         },
@@ -594,20 +600,20 @@
             {
               "name": "Trade limit meter",
               "desc": "Shows \"X of 150 trades used\" above the form. At the limit the save buttons are disabled and an upgrade message appears.",
-              "status": "ui",
-              "note": "Counts come from the getUsage stub (always 0 today). Limit is a constant (FREE_MAX_TRADES = 150, not final)."
+              "status": "built",
+              "note": "Reads used and limit from GET /usage; a null limit shows \"Unlimited\". A 409 limit_reached from the server refreshes the meter and shows the upgrade box."
             },
             {
               "name": "Save trade",
               "desc": "Checks the form, packs the trade and sends it, then returns to the trade log with a confirmation.",
-              "status": "ui",
-              "note": "Packing is done. It says \"servers are not connected yet\" and saves nothing today. The MVP spec had the browser call Supabase directly; the app now routes through a server hand-off (migration stage 4)."
+              "status": "built",
+              "note": "POST /trades (JSON, or multipart with screenshots). Server errors (plan limit, field problems) show in the form. Fill times are sent in the browser's own time zone, detected automatically. Connected to the TradeLab API; it goes live once the site is given the API address (PUBLIC_API_URL). Without it the page still says the servers are not connected."
             },
             {
               "name": "Save and add another",
               "desc": "Saves, then clears the form but keeps market, account and date for fast entry.",
-              "status": "ui",
-              "note": "Form reset is built; saving is not connected."
+              "status": "built",
+              "note": "Same save as above, then the form resets."
             },
             {
               "name": "Cancel",
@@ -616,8 +622,9 @@
             },
             {
               "name": "Edit an existing trade",
-              "desc": "Opening a trade pre-fills the form and saving updates it. The title changes to Edit trade.",
-              "status": "planned"
+              "desc": "Open any trade, typed or imported, in this form and change it, so a mis-imported trade can be fixed without re-importing the sheet.",
+              "status": "progress",
+              "note": "Saving an edit is wired (trade_id). Loading the trade into the form waits on GET /trades/:id, which the backend is building. Imported trades will be editable too."
             },
             {
               "name": "Unsaved-changes warning",
@@ -668,7 +675,7 @@
               "name": "About this file",
               "desc": "Account, where the file came from (7 brokers or \"not sure\"), the time zone of the times in the sheet, and how text dates are written (month first, day first, year first or work it out).",
               "status": "ui",
-              "note": "The account picker can create an account (stub, in memory). With none chosen, trades show as Main."
+              "note": "Account picker uses the real accounts (and can create or delete one). \"Where is it from?\" is sent as the broker; \"not sure\" is sent as Other."
             },
             {
               "name": "Starter sheet download",
@@ -688,7 +695,8 @@
             {
               "name": "Automatic column matching",
               "desc": "Guesses which column is which from its name across 14 fields (symbol, buy/sell, date and time, quantity, price, fees, market, option details, account, order ID, notes).",
-              "status": "built"
+              "status": "built",
+              "note": "Guesses from header names, then asks POST /imports/suggest-mapping for the user's saved layout or a built-in one and says which layout it used."
             },
             {
               "name": "Manual matching",
@@ -698,6 +706,11 @@
             {
               "name": "Left-over columns",
               "desc": "Unmatched columns are listed and kept with the import for later.",
+              "status": "built"
+            },
+            {
+              "name": "Click-to-match popup",
+              "desc": "\"Pick from sheet\" on each field opens the first rows of the sheet; click the column that holds it. A column taken from another field frees that field.",
               "status": "built"
             }
           ]
@@ -744,19 +757,31 @@
               "name": "Keep a copy of the original file",
               "desc": "Option to store the file so it can be re-read if the importer improves.",
               "status": "built",
-              "note": "The choice is packed; storage is not connected."
+              "note": "The file is uploaded with the import (multipart). Connected to the TradeLab API; it goes live once the site is given the API address (PUBLIC_API_URL)."
             },
             {
               "name": "Remember these column matches",
               "desc": "Name the layout so the next similar sheet is matched automatically.",
               "status": "built",
-              "note": "The choice is packed; saving is not connected."
+              "note": "Sent as save_mapping_as; the server saves it on commit and suggests it next time. Connected to the TradeLab API; it goes live once the site is given the API address (PUBLIC_API_URL)."
             },
             {
               "name": "Send the import",
               "desc": "Sends the packed rows to TradeLab, then shows a confirmation and a link to the trade log.",
-              "status": "ui",
-              "note": "Today it reports that servers are not connected and offers a JSON download of what would be sent."
+              "status": "built",
+              "note": "Preview first (nothing saved), then commit. Connected to the TradeLab API; it goes live once the site is given the API address (PUBLIC_API_URL). Without it, it still offers the JSON download."
+            },
+            {
+              "name": "Questions before saving",
+              "desc": "The server's preview lists what it found. Positions that go past zero are always asked (earlier position, went short, or skip) with \"use this answer for the others like it\". Duplicates are listed and acknowledged. Ambiguous dates show three sample rows read month-first and day-first. Warnings such as positions still open at the end must be ticked as seen. Confirm stays off until everything is answered; a plan limit that would be exceeded blocks the import.",
+              "status": "built",
+              "note": "POST /imports mode preview, then mode commit with decisions. A 409 confirmation_required re-asks instead of saving. Connected to the TradeLab API; it goes live once the site is given the API address (PUBLIC_API_URL)."
+            },
+            {
+              "name": "Overlap review after import",
+              "desc": "After saving, lists imported trades that overlap a trade typed by hand (same symbol, account and time) so the user can check for double entries. Nothing is merged automatically.",
+              "status": "built",
+              "note": "From the commit answer (GET /imports/:id/review exists for later). Keep/remove buttons wait on trade delete in the backend."
             }
           ]
         },
@@ -772,13 +797,14 @@
             {
               "name": "Turn rows into trades",
               "desc": "Group fills into trades, normalize symbols and options, calculate P&L.",
-              "status": "planned"
+              "status": "built",
+              "note": "Done by the server on import (matching, reversals, open positions). Connected to the TradeLab API; it goes live once the site is given the API address (PUBLIC_API_URL)."
             },
             {
               "name": "Duplicate protection",
               "desc": "The same fill is never imported twice.",
-              "status": "planned",
-              "note": "Database support exists; the importer does not use it yet."
+              "status": "built",
+              "note": "The server flags rows already imported; the user acknowledges they will be skipped. Connected to the TradeLab API; it goes live once the site is given the API address (PUBLIC_API_URL)."
             },
             {
               "name": "Import history and undo",

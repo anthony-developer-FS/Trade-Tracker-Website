@@ -52,7 +52,7 @@ describe('movedMessage', () => {
     expect(movedMessage(1, 'Swing')).toBe('1 trade moved to Swing.');
     expect(movedMessage(3, 'Swing')).toBe('3 trades moved to Swing.');
   });
-  test('moving back to no account says Main', () => {
-    expect(movedMessage(2, null)).toBe('2 trades moved to Main.');
+  test('taking trades out of an account says they stay in All accounts', () => {
+    expect(movedMessage(2, null)).toBe('2 trades taken out of their account. They stay in All accounts.');
   });
 });

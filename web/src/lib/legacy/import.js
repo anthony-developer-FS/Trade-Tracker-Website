@@ -3,8 +3,19 @@
  * Import page behaviour, carried over from assets/js/pages/import.js as it was.
  * It needs the SheetJS global (XLSX), which the page loads before calling this.
  * initImport(deps) runs once the page has mounted.
- * deps: { submitImport, tradesHref, signal } (signal removes the window listeners on leave).
+ * deps: { previewImport, commitImport, suggestMapping, tradesHref, signal }
+ * (signal removes the window listeners on leave). Calls are in src/lib/api/imports.ts;
+ * the rules for questions and Commit are in src/lib/trade/import-flow.ts.
  */
+import {
+  applyChoiceToSimilar,
+  canCommit,
+  dateSamples,
+  mappingFromSuggestion,
+  openWarnings,
+  unansweredConfirms
+} from '#lib/trade/import-flow.ts';
+
 /**
  * Import page (app/import.html).
  *
@@ -17,7 +28,8 @@
  * Parsing uses SheetJS (assets/vendor/sheetjs, self-hosted, no network calls),
  * which reads xlsx, xlsm, xlsb, xls, ods, csv and tsv.
  *
- * The send step is deps.submitImport (src/lib/api/trades.ts), where the payload shape is documented.
+ * The send step is preview, answer the server's questions, commit (deps.previewImport / deps.commitImport);
+ * the payload shape is documented in src/lib/api/trades.ts.
  *
  * Contents: 1 Fields and header names, 2 Reading a file, 3 Matching columns,
  * 4 Light checks, 5 Payload, 6 Screens.
@@ -97,8 +109,13 @@ export function initImport(deps) {
     checked: null,       // result of checkRows()
     filter: 'all',
     shown: PAGE_SIZE,
-    sent: false
+    sent: false,
+    suggestKey: '',      // headers + broker we last asked the server about
+    templateName: ''     // name of the saved or built-in layout that filled the mapping
   };
+
+  // The send flow: the server's preview, the user's answers, warnings they have seen.
+  var flow = { payload: null, originalFile: null, preview: null, decisions: {}, dismissed: new Set(), busy: false };
 
   function $(selector, scope) { return (scope || root).querySelector(selector); }
   function $all(selector, scope) { return Array.prototype.slice.call((scope || root).querySelectorAll(selector)); }
@@ -441,6 +458,106 @@ export function initImport(deps) {
     return values;
   }
 
+  // Ask the server for the user's saved layout, or a built-in one, for these headers.
+  function suggestColumns() {
+    if (!deps.suggestMapping) return;
+    var broker = currentSettings().broker_hint || 'other';
+    var key = broker + '|' + state.headers.join('\u0001');
+    if (state.suggestKey === key) return;
+    state.suggestKey = key;
+    var note = $('[data-suggestion-note]');
+    deps.suggestMapping(broker, state.headers.slice()).then(function (suggestion) {
+      if (state.suggestKey !== key || state.step !== 2) return;
+      var found = mappingFromSuggestion(suggestion && suggestion.mapping, state.headers);
+      if (!Object.keys(found).length) { note.hidden = true; return; }
+      // Drop our own name guesses, keep anything the user set by hand, then apply the server's layout.
+      Object.keys(state.autoMapped).forEach(function (field) { delete state.mapping[field]; });
+      state.autoMapped = {};
+      var handUsed = {};
+      Object.keys(state.mapping).forEach(function (field) { handUsed[state.mapping[field]] = true; });
+      Object.keys(found).forEach(function (field) {
+        if (state.mapping[field] !== undefined || handUsed[found[field]]) return;
+        state.mapping[field] = found[field];
+        state.autoMapped[field] = true;
+      });
+      state.templateName = suggestion.template_name || '';
+      note.textContent = state.templateName
+        ? 'Matched using your saved layout “' + state.templateName + '”. Check it looks right.'
+        : 'Matched using a known layout for this broker. Check it looks right.';
+      note.hidden = false;
+      state.checked = null;
+      buildMapScreen();
+      updateNav();
+    }, function () { /* a missing suggestion is fine: the name guesses stay */ });
+  }
+
+  // "Pick from sheet": a small popup showing the sheet's first rows. Click a column to match it.
+  function openColumnPicker(field, opener) {
+    var dialog = make('dialog', 'dialog dialog--wide');
+    dialog.setAttribute('aria-labelledby', 'pick-title');
+    var form = make('div', 'dialog__form');
+    form.appendChild(make('h2', 'dialog__title', 'Which column is ' + field.label.toLowerCase() + '?'));
+    form.appendChild(make('p', 'field__hint', 'Click the column that holds it. ' + field.hint + '.'));
+    form.firstChild.id = 'pick-title';
+
+    var wrap = make('div', 'pick-table__wrap');
+    var table = make('table', 'pick-table');
+    var head = make('tr');
+    var used = {};
+    Object.keys(state.mapping).forEach(function (key) { if (key !== field.key) used[state.mapping[key]] = key; });
+    state.headers.forEach(function (header, col) {
+      var th = make('th');
+      var button = make('button', 'pick-table__col', header);
+      button.type = 'button';
+      if (state.mapping[field.key] === col) button.classList.add('is-current');
+      button.setAttribute('aria-label', 'Use column ' + header + (used[col] ? ' (now used for ' + FIELD_BY_KEY[used[col]].label.toLowerCase() + ')' : ''));
+      button.addEventListener('click', function () {
+        // A column feeds one field: taking it from another field frees that field.
+        if (used[col]) { delete state.mapping[used[col]]; delete state.autoMapped[used[col]]; }
+        state.mapping[field.key] = col;
+        delete state.autoMapped[field.key];
+        state.checked = null;
+        dialog.close();
+      });
+      if (used[col]) th.appendChild(make('span', 'pick-table__used', FIELD_BY_KEY[used[col]].label));
+      th.appendChild(button);
+      head.appendChild(th);
+    });
+    table.appendChild(make('thead')).appendChild(head);
+    var body = make('tbody');
+    state.dataRows.slice(0, 6).forEach(function (row) {
+      var tr = make('tr');
+      state.headers.forEach(function (header, col) {
+        var text = String(row.cells[col] || '');
+        tr.appendChild(make('td', '', text.length > 28 ? text.slice(0, 27) + '…' : text));
+      });
+      body.appendChild(tr);
+    });
+    table.appendChild(body);
+    wrap.appendChild(table);
+    form.appendChild(wrap);
+
+    var actions = make('div', 'dialog__actions');
+    var clear = make('button', 'btn btn--ghost', field.required ? 'Cancel' : 'Not in my sheet');
+    clear.type = 'button';
+    clear.addEventListener('click', function () {
+      if (!field.required) { delete state.mapping[field.key]; delete state.autoMapped[field.key]; state.checked = null; }
+      dialog.close();
+    });
+    actions.appendChild(clear);
+    form.appendChild(actions);
+    dialog.appendChild(form);
+    document.body.appendChild(dialog);
+    dialog.addEventListener('close', function () {
+      dialog.remove();
+      buildMapScreen();
+      updateNav();
+      var again = $('[data-field="' + field.key + '"] [data-action="pick-column"]');
+      (again || opener).focus();
+    });
+    dialog.showModal();
+  }
+
   function buildMapScreen() {
     ['core', 'extra'].forEach(function (group) {
       var list = $('[data-map-list="' + group + '"]');
@@ -487,6 +604,12 @@ export function initImport(deps) {
       updateNav();
     });
     selectWrap.appendChild(select);
+    var pick = make('button', 'btn btn--ghost btn--sm map-row__pick', 'Pick from sheet');
+    pick.type = 'button';
+    pick.dataset.action = 'pick-column';
+    pick.setAttribute('aria-label', 'Pick the column for ' + field.label + ' from the sheet');
+    pick.addEventListener('click', function () { openColumnPicker(field, pick); });
+    selectWrap.appendChild(pick);
     li.appendChild(selectWrap);
 
     li.appendChild(make('div', 'map-row__sample'));
@@ -741,7 +864,7 @@ export function initImport(deps) {
         sheet_count: state.workbook.SheetNames.length,
         header_row: state.headerRow + 1,
         headers: state.headers.slice(),
-        broker_hint: settings.broker_hint
+        broker_hint: settings.broker_hint || 'other' // the server needs a broker id; 'other' is the generic one
       },
       settings: {
         broker_account_id: settings.broker_account_id,
@@ -769,22 +892,223 @@ export function initImport(deps) {
     }
     if (!(counts.ok + counts.warn)) return;
 
-    var button = $('[data-action="send"]');
-    var payload = buildPayload();
-    var originalFile = payload.settings.keep_original_file ? state.file : null;
+    flow.payload = buildPayload();
+    flow.originalFile = flow.payload.settings.keep_original_file ? state.file : null;
+    flow.decisions = {};
+    flow.dismissed = new Set();
+    flow.preview = null;
     clearAlert();
-    button.disabled = true;
-    button.classList.add('is-busy');
+    setBusy(true);
 
-    deps.submitImport(payload, originalFile).then(function (result) {
-      state.sent = true;
-      showResult(result, payload);
-    }, function (error) {
-      button.disabled = false;
+    // 1. Ask the server what this import would do. Nothing is saved yet.
+    deps.previewImport(flow.payload, {}).then(function (result) {
+      if (result.status === 'not_connected') { showResult(result, flow.payload); return; }
+      flow.preview = result.preview;
+      var p = result.preview;
+      // Nothing to ask or warn about, and room in the plan: the user already pressed Import.
+      if (!p.issues.length && !p.row_errors.length && p.trade_limit.ok) return commit();
+      renderIssues();
+    }).catch(failed).then(function () { setBusy(false); });
+  }
+
+  function setBusy(on) {
+    flow.busy = on;
+    var button = $('[data-action="send"]');
+    button.disabled = on;
+    button.classList.toggle('is-busy', on);
+    refreshConfirmState();
+  }
+
+  function failed(error) {
+    $('[data-action="send"]').disabled = false;
+    if (error && error.code === 'unauthorized') {
+      showAlert('error', 'Your session has ended. Log in again, then come back to import. Your file is still here until you leave this page.');
+    } else if (error && error.code === 'limit_reached') {
+      showAlert('error', error.message + ' Upgrade your plan or remove some trades, then try again.');
+    } else {
       showAlert('error', (error && error.message) || 'The import didn’t go through. Try again.');
-    }).then(function () {
-      button.classList.remove('is-busy');
+    }
+  }
+
+  // 2. Show the server's questions and warnings; Confirm stays off until all are answered.
+  function renderIssues() {
+    var box = $('[data-issues]');
+    var p = flow.preview;
+    box.innerHTML = '';
+    box.hidden = false;
+    $('[data-action="send"]').hidden = true;
+    $('[data-result]').hidden = true;
+
+    box.appendChild(make('h3', 'import-issues__title', 'Before we import'));
+    var s = p.summary;
+    box.appendChild(make('p', 'import-issues__summary',
+      plural(s.rows_valid, 'row') + ' read as ' + plural(s.fills, 'fill') + ', making ' + plural(s.trades, 'trade') +
+      (s.trades_open ? ' (' + s.trades_open + ' still open)' : '') + '.' +
+      (s.duplicates ? ' ' + plural(s.duplicates, 'row') + ' ' + (s.duplicates === 1 ? 'was' : 'were') + ' already imported before.' : '')));
+
+    if (p.trade_limit && !p.trade_limit.ok) {
+      var limitText = p.trade_limit.limit === null ? '' :
+        'Your plan allows ' + p.trade_limit.limit + ' trades and you have ' + p.trade_limit.used + '. This file would add ' + p.trade_limit.would_create + '.';
+      box.appendChild(make('p', 'alert alert--error', limitText + ' Nothing can be imported until there is room. Upgrade your plan, or import a smaller file.'));
+    }
+
+    if (p.row_errors.length) {
+      var errors = make('details', 'import-issues__errors');
+      errors.appendChild(make('summary', '', plural(p.row_errors.length, 'row') + ' the server couldn’t read'));
+      var list = make('ul');
+      p.row_errors.slice(0, 20).forEach(function (e) { list.appendChild(make('li', '', 'Row ' + e.row_number + ': ' + e.message)); });
+      if (p.row_errors.length > 20) list.appendChild(make('li', '', '…and ' + (p.row_errors.length - 20) + ' more.'));
+      errors.appendChild(list);
+      box.appendChild(errors);
+    }
+
+    p.issues.forEach(function (issue) {
+      if (issue.severity === 'confirm') box.appendChild(confirmCard(issue, p));
+      else if (issue.severity === 'warning') box.appendChild(warningCard(issue));
     });
+
+    var actions = make('div', 'cluster');
+    var confirm = make('button', 'btn btn--primary btn--lg', 'Confirm and import ' + plural(s.trades, 'trade'));
+    confirm.type = 'button';
+    confirm.dataset.action = 'confirm-import';
+    var back = make('button', 'btn btn--ghost', 'Cancel');
+    back.type = 'button';
+    back.dataset.action = 'cancel-import';
+    var hint = make('span', 'field__hint', '');
+    hint.dataset.confirmHint = '';
+    actions.appendChild(confirm);
+    actions.appendChild(back);
+    actions.appendChild(hint);
+    box.appendChild(actions);
+    refreshConfirmState();
+    box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }
+
+  function refreshConfirmState() {
+    var box = $('[data-issues]');
+    var p = flow.preview;
+    var confirm = box.querySelector('[data-action="confirm-import"]');
+    if (!confirm || !p) return;
+    confirm.disabled = flow.busy || !canCommit(p, flow.decisions, flow.dismissed);
+    var left = unansweredConfirms(p.issues, flow.decisions).length + openWarnings(p.issues, flow.dismissed).length;
+    box.querySelector('[data-confirm-hint]').textContent = left ? plural(left, 'thing') + ' left to answer.' : '';
+  }
+
+  function confirmCard(issue, preview) {
+    var card = make('fieldset', 'import-issue');
+    card.appendChild(make('legend', 'import-issue__message', issue.message));
+    if (issue.rows && issue.rows.length) {
+      card.appendChild(make('p', 'field__hint', 'Rows ' + issue.rows.slice(0, 12).join(', ') + (issue.rows.length > 12 ? ', …' : '') + '.'));
+    }
+    if (issue.kind === 'date_order') {
+      var samples = dateSamples(state.checked.results.map(function (r) { return cell(r.row, 'executed_at'); }));
+      if (samples.length) {
+        var table = make('table', 'import-issue__dates');
+        var head = make('tr');
+        ['In your sheet', 'Month first', 'Day first'].forEach(function (t) { head.appendChild(make('th', '', t)); });
+        table.appendChild(head);
+        samples.forEach(function (sample) {
+          var tr = make('tr');
+          [sample.raw, sample.mdy, sample.dmy].forEach(function (t) { tr.appendChild(make('td', '', t)); });
+          table.appendChild(tr);
+        });
+        card.appendChild(table);
+      }
+    }
+    (issue.choices || []).forEach(function (choice) {
+      var label = make('label', 'choice choice--block');
+      var input = make('input');
+      input.type = 'radio';
+      input.name = 'issue-' + issue.id;
+      input.value = choice.id;
+      input.checked = flow.decisions[issue.id] === choice.id;
+      input.addEventListener('change', function () {
+        flow.decisions[issue.id] = choice.id;
+        var all = card.querySelector('[data-apply-all] input');
+        if (all && all.checked) applyToSimilar(issue, choice.id);
+        refreshConfirmState();
+      });
+      label.appendChild(input);
+      label.appendChild(make('span', '', choice.label));
+      card.appendChild(label);
+    });
+
+    var similar = preview.issues.filter(function (other) {
+      return other.kind === issue.kind && other.id !== issue.id && other.severity === 'confirm';
+    });
+    if (similar.length && (issue.choices || []).length > 1) {
+      var all = make('label', 'choice choice--block import-issue__all');
+      all.dataset.applyAll = '';
+      var box = make('input');
+      box.type = 'checkbox';
+      box.addEventListener('change', function () {
+        if (box.checked && flow.decisions[issue.id]) { applyToSimilar(issue, flow.decisions[issue.id]); refreshConfirmState(); }
+      });
+      all.appendChild(box);
+      all.appendChild(make('span', '', 'Use this answer for the other ' + similar.length + ' like it that I haven’t answered yet'));
+      card.appendChild(all);
+    }
+    return card;
+  }
+
+  // "Apply to all similar": fills the other cards' radios without overwriting answers already given.
+  function applyToSimilar(issue, choice) {
+    flow.decisions = applyChoiceToSimilar(flow.preview.issues, issue, choice, flow.decisions);
+    $all('[data-issues] input[type="radio"]').forEach(function (radio) {
+      var id = radio.name.replace(/^issue-/, '');
+      radio.checked = flow.decisions[id] === radio.value;
+    });
+  }
+
+  function warningCard(issue) {
+    var card = make('div', 'import-issue import-issue--warning');
+    card.setAttribute('role', 'group');
+    card.appendChild(make('p', 'import-issue__message', issue.message));
+    var seen = make('label', 'choice choice--block');
+    var input = make('input');
+    input.type = 'checkbox';
+    input.checked = flow.dismissed.has(issue.id);
+    input.addEventListener('change', function () {
+      if (input.checked) flow.dismissed.add(issue.id); else flow.dismissed.delete(issue.id);
+      refreshConfirmState();
+    });
+    seen.appendChild(input);
+    seen.appendChild(make('span', '', 'I’ve seen this and want to continue'));
+    card.appendChild(seen);
+    return card;
+  }
+
+  // 3. Save. Unanswered questions come back as a fresh preview and nothing is saved.
+  function commit() {
+    setBusy(true);
+    return deps.commitImport(flow.payload, flow.decisions, flow.originalFile).then(function (result) {
+      if (result.status === 'needs_confirmation') {
+        flow.preview = result.preview;
+        // Keep answers that still match a question; the rest ask again.
+        var valid = {};
+        result.preview.issues.forEach(function (issue) {
+          var choice = flow.decisions[issue.id];
+          if (choice && (issue.choices || []).some(function (c) { return c.id === choice; })) valid[issue.id] = choice;
+        });
+        flow.decisions = valid;
+        renderIssues();
+        showAlert('info', 'The server has more to ask before it saves anything.');
+        return;
+      }
+      state.sent = true;
+      $('[data-issues]').hidden = true;
+      showResult(result, flow.payload);
+    }).catch(failed).then(function () { setBusy(false); });
+  }
+
+  function formatWhen(iso) {
+    if (!iso) return 'still open';
+    try {
+      var zone = currentSettings().time_zone || undefined;
+      return new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short', timeZone: zone });
+    } catch (e) {
+      return iso;
+    }
   }
 
   function showResult(result, payload) {
@@ -795,22 +1119,54 @@ export function initImport(deps) {
     actions.innerHTML = '';
     box.hidden = false;
     box.classList.toggle('result--wip', result.status === 'not_connected');
+    var review = $('[data-review]');
+    review.hidden = true;
+    review.innerHTML = '';
 
     if (result.status === 'not_connected') {
       sticker.textContent = 'Almost';
-      text.textContent = 'Your file was read and packed, but TradeLab’s servers aren’t connected to this page yet, so nothing was imported. You can download the payload to look at it.';
+      text.textContent = 'Your file was read and packed, but this site isn’t connected to TradeLab’s servers yet, so nothing was imported. You can download the payload to look at it.';
       var download = make('button', 'btn btn--secondary btn--sm', 'Download payload (JSON)');
       download.type = 'button';
       download.addEventListener('click', function () { downloadText('tradelab-import-payload.json', JSON.stringify(payload, null, 2), 'application/json'); });
       actions.appendChild(download);
       $('[data-action="send"]').disabled = false;
-    } else {
-      sticker.textContent = 'Done!';
-      text.textContent = plural(payload.summary.rows_included, 'row') + ' sent. They’ll show up in your trade log once they’re processed.';
-      var link = make('a', 'btn btn--primary btn--sm', 'Go to my trades');
-      link.href = deps.tradesHref + '?imported=1';
-      actions.appendChild(link);
-      $('[data-action="send"]').hidden = true;
+      $('[data-action="send"]').hidden = false;
+      return;
+    }
+
+    var saved = result.result;
+    sticker.textContent = 'Done!';
+    text.textContent = plural(saved.summary.trades, 'trade') + ' imported from ' + plural(saved.summary.rows_valid, 'row') + '.' +
+      (saved.warnings && saved.warnings.length ? ' ' + saved.warnings.join(' ') : '') +
+      (saved.row_errors && saved.row_errors.length ? ' ' + plural(saved.row_errors.length, 'row') + ' couldn’t be read and were left out.' : '');
+    var link = make('a', 'btn btn--primary btn--sm', 'Go to my trades');
+    link.href = deps.tradesHref + '?imported=1';
+    actions.appendChild(link);
+    $('[data-action="send"]').hidden = true;
+
+    // 4. Imported trades that overlap ones typed by hand: the user decides, nothing is merged.
+    var overlaps = (saved.review && saved.review.overlaps) || [];
+    if (overlaps.length) {
+      review.hidden = false;
+      review.appendChild(make('h3', 'import-review__title', overlaps.length === 1 ? 'Check this overlap' : 'Check these ' + overlaps.length + ' overlaps'));
+      review.appendChild(make('p', 'field__hint',
+        'These imported trades cover the same symbol, account and time as a trade you entered by hand. They may be the same trade. Nothing was merged or removed, so look through them and keep the one you want.'));
+      var table = make('table', 'import-review__table');
+      var head = make('tr');
+      ['Symbol', 'Opened', 'Closed'].forEach(function (t) { head.appendChild(make('th', '', t)); });
+      table.appendChild(head);
+      overlaps.forEach(function (o) {
+        var tr = make('tr');
+        tr.appendChild(make('td', '', o.symbol));
+        tr.appendChild(make('td', '', formatWhen(o.opened_at)));
+        tr.appendChild(make('td', '', formatWhen(o.closed_at)));
+        table.appendChild(tr);
+      });
+      review.appendChild(table);
+      var open = make('a', 'btn btn--secondary btn--sm', 'Review in my trades');
+      open.href = deps.tradesHref + '?imported=1&review=overlaps';
+      review.appendChild(open);
     }
     box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }
@@ -851,7 +1207,7 @@ export function initImport(deps) {
     });
     clearAlert();
 
-    if (step === 2) buildMapScreen();
+    if (step === 2) { buildMapScreen(); suggestColumns(); }
     if (step === 3) buildReviewScreen();
     if (step === 4) buildConfirmScreen();
 
@@ -988,6 +1344,9 @@ export function initImport(deps) {
     $('[data-skip-count]').textContent = counts.error.toLocaleString();
     $('#import-skip-problems').checked = false;
     $('[data-result]').hidden = true;
+    $('[data-issues]').hidden = true;
+    $('[data-review]').hidden = true;
+    flow.preview = null;
     $('[data-action="send"]').hidden = false;
     $('[data-action="send"]').disabled = false;
   }
@@ -1091,6 +1450,14 @@ export function initImport(deps) {
       goTo(Math.min(4, state.step + 1));
     } else if (name === 'send') {
       send();
+    } else if (name === 'confirm-import') {
+      if (!flow.busy && flow.preview && canCommit(flow.preview, flow.decisions, flow.dismissed)) commit();
+    } else if (name === 'cancel-import') {
+      flow.preview = null;
+      $('[data-issues]').hidden = true;
+      $('[data-action="send"]').hidden = false;
+      $('[data-action="send"]').disabled = false;
+      $('[data-action="send"]').focus();
     }
   });
 
