@@ -25,5 +25,11 @@ export const variables = defineEnvVars({
     static: true,
     description: 'TradeLab API base URL, e.g. https://api.trade-lab.net. Empty: saving reports "not connected".',
     schema: (value) => value || undefined
+  },
+  PUBLIC_SITE_ENV: {
+    public: true,
+    static: true,
+    description: 'Set to "staging" on the test site only. Adds noindex and a Disallow-all robots.txt.',
+    schema: (value) => value || undefined
   }
 });
