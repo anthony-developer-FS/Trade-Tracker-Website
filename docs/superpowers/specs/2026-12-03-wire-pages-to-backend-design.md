@@ -4,12 +4,12 @@ Agreed with John on 2026-12-03 (grill-me, Q1 to Q9). Backend contract: TradeLab-
 
 ## Decisions
 
-- **Scope:** Add Trade save and edit, accounts and usage, Import (click-to-match popup with suggested mapping, preview with issue prompts, commit, overlap review).
+- **Scope:** Add Trade save and edit (typed and imported trades), accounts and usage, Import (click-to-match popup with suggested mapping, preview with issue prompts, commit).
 - **One copy per trade.** An account is a tag on a trade (`broker_account_id`). "All accounts" (every trade) is the default view on every page that lists trades or stats. There is no "Main": untagged trades are shown as **No account**.
 - **Deleting an account** only clears the tag. The dialog says the trades stay in All accounts and that the account's own performance and stats go away. No archiving.
 - **Usage meters** read `GET /usage`; a `null` limit reads "Unlimited". The server's `409 limit_reached` is the final word and shows as an upgrade prompt.
 - **Import issues:** `position_crosses_zero` is always asked, one prompt per issue with "apply to all similar". Duplicates are listed and acknowledged (skip). `open_at_end` is a banner that must be dismissed before Commit. `date_order` shows three sample rows read both ways.
-- **Overlap review:** after commit, a list of imported trades that overlap manual ones, each linking to the trade. No merge actions until the backend has them.
+- **No overlap review** (changed 2026-12-03): imports are not compared with hand-typed trades, since that would block real trades that only look alike. Duplicates are the server's per-fill duplicates issue.
 - **No API URL configured** (`PUBLIC_API_URL` empty): calls resolve `not_connected` as before, so the site still builds and runs without a backend.
 
 ## Shape

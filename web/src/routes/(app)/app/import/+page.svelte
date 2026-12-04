@@ -312,9 +312,6 @@
             <p class="result__text" data-result-text></p>
             <div class="cluster" data-result-actions></div>
           </div>
-
-          <!-- Imported trades that overlap ones typed by hand -->
-          <div class="card import-review stack stack--md" data-review hidden></div>
         </div>
       </div>
     </section>

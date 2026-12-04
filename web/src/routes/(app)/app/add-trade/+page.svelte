@@ -3,16 +3,18 @@
   import '#lib/styles/pages/add-trade.css';
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
-  import { submitTrade } from '#lib/api/trades.ts';
+  import { getTrade, submitTrade } from '#lib/api/trades.ts';
   import { getUsage } from '#lib/api/accounts.ts';
   import { initAddTrade } from '#lib/legacy/addTrade.js';
   import { initAccountPicker } from '#lib/legacy/accountPicker.js';
 
   onMount(() => {
-    initAccountPicker(document.getElementById('broker-account'));
+    // The account list loads first so an edited trade's account can be selected.
+    const picker = initAccountPicker(document.getElementById('broker-account')).catch(() => null);
     initAddTrade({
       submitTrade,
       getUsage,
+      loadTrade: (id: string, zone: string) => picker.then(() => getTrade(id, zone)),
       onSaved: () => goto(`${resolve('/(app)/app/trades')}?saved=1`)
     });
   });

@@ -26,13 +26,13 @@ describe('imports over the API', () => {
   });
 
   test('commitImport returns the saved import', async () => {
-    const saved = { status: 'ok', id: 'imp1', summary: preview.summary, row_errors: [], review: { overlaps: [] }, warnings: [] };
+    const saved = { status: 'ok', id: 'imp1', summary: preview.summary, row_errors: [], warnings: [] };
     const { api } = apiReturning(() => saved);
     expect(await createImportsApi(api).commitImport({}, {}, null)).toEqual({ status: 'ok', result: saved });
   });
 
   test('commitImport sends the original file as multipart', async () => {
-    const { api, request } = apiReturning(() => ({ status: 'ok', id: 'imp1', review: { overlaps: [] } }));
+    const { api, request } = apiReturning(() => ({ status: 'ok', id: 'imp1' }));
     const file = new File(['a,b'], 'trades.csv', { type: 'text/csv' });
     await createImportsApi(api).commitImport({ kind: 'trade_import' }, {}, file);
     const form = (request.mock.calls[0] as unknown as [string, string, { form: FormData }])[2].form;
@@ -56,12 +56,6 @@ describe('imports over the API', () => {
       template_name: 'Schwab'
     });
     expect(request).toHaveBeenCalledWith('POST', '/imports/suggest-mapping', { json: { broker: 'schwab', headers: ['Symbol'] } });
-  });
-
-  test('getImportReview reads the overlaps', async () => {
-    const { api, request } = apiReturning(() => ({ overlaps: [{ trade_id: 't' }] }));
-    expect(await createImportsApi(api).getImportReview('imp 1')).toEqual({ overlaps: [{ trade_id: 't' }] });
-    expect(request).toHaveBeenCalledWith('GET', '/imports/imp%201/review');
   });
 
   test('without an API URL every call reports not_connected', async () => {

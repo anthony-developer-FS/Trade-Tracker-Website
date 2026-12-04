@@ -4,4 +4,4 @@ import { createImportsApi } from './imports-core.ts';
 
 export type * from './imports-core.ts';
 
-export const { previewImport, commitImport, suggestMapping, getImportReview } = createImportsApi(api);
+export const { previewImport, commitImport, suggestMapping } = createImportsApi(api);

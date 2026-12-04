@@ -36,6 +36,7 @@
  *   direction: 'long' | 'short',
  *   broker_account_id: string | null,   // null = no account (the trade is still in All accounts)
  *   fills: [{
+ *     id?: string,                          // editing: keep to update in place; a fill left out is removed
  *     side: 'buy' | 'sell',
  *     executed_at: 'YYYY-MM-DDTHH:mm:ss',   // wall-clock time in time_zone
  *     quantity: number, price: number, fees: number
@@ -90,6 +91,6 @@
 import { api } from './connection.ts';
 import { createTradesApi } from './trades-core.ts';
 
-export type { SubmitResult } from './trades-core.ts';
+export type { SavedTrade, SubmitResult } from './trades-core.ts';
 
-export const { submitTrade } = createTradesApi(api);
+export const { submitTrade, getTrade, deleteTrade } = createTradesApi(api);

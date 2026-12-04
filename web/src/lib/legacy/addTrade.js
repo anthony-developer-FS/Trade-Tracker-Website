@@ -44,6 +44,7 @@ export function initAddTrade(deps) {
   var blocked = false; // true at the plan's trade limit (never when editing)
   var editing = !!new URLSearchParams(window.location.search).get('id');
   var screenshots = [];
+  var savedShots = 0; // screenshots already on the trade being edited
   var thumbs = null;
 
   /* ---------------------------------------------------------------------------
@@ -367,7 +368,7 @@ export function initAddTrade(deps) {
     if (upgradeBox) upgradeBox.hidden = !blocked;
     form.querySelectorAll('button[type="submit"]').forEach(function (button) { button.disabled = blocked || saving; });
     if (screenshotCount) {
-      screenshotCount.textContent = screenshots.length + ' of ' + MAX_SCREENSHOTS + ' on this trade \u00b7 ' +
+      screenshotCount.textContent = (savedShots + screenshots.length) + ' of ' + MAX_SCREENSHOTS + ' on this trade \u00b7 ' +
         meterText({ used: usage.screenshots.used + screenshots.length, limit: usage.screenshots.limit }, 'screenshots');
     }
   }
@@ -522,7 +523,7 @@ export function initAddTrade(deps) {
         problems.push(file.name + ' is not an image.');
       } else if (file.size > MAX_SCREENSHOT_BYTES) {
         problems.push(file.name + ' is over 10 MB.');
-      } else if (screenshots.length >= MAX_SCREENSHOTS) {
+      } else if (savedShots + screenshots.length >= MAX_SCREENSHOTS) {
         problems.push('Your plan allows ' + MAX_SCREENSHOTS + ' screenshot per trade.');
       } else if (meterFull({ used: usage.screenshots.used + screenshots.length, limit: usage.screenshots.limit })) {
         problems.push('Your plan allows ' + usage.screenshots.limit + ' screenshots in total. Delete one or upgrade to add more.');
@@ -579,13 +580,16 @@ export function initAddTrade(deps) {
       broker_account_id: value('broker-account') || null,
       fills: fills().map(function (row) {
         function get(key) { return row.querySelector('[name$="[' + key + ']"]').value.trim(); }
-        return {
+        var fill = {
           side: get('side'),
           executed_at: get('executed_at') ? withSeconds(get('executed_at')) : '',
           quantity: numberOrNull(get('quantity')),
           price: numberOrNull(get('price')),
           fees: numberOrNull(get('fees')) || 0
         };
+        // Editing: a fill that came from the server keeps its id so it is updated in place.
+        if (row.dataset.fillId) fill.id = row.dataset.fillId;
+        return fill;
       }),
       plan: {
         stop_price: numberOrNull(value('stop-price')),
@@ -739,4 +743,94 @@ export function initAddTrade(deps) {
       setSaving(false);
     });
   });
+
+  /* ---------------------------------------------------------------------------
+   * Edit: load a saved trade (typed or imported) into the form
+   * ------------------------------------------------------------------------- */
+
+  function setRadio(name, val) {
+    var input = form.querySelector('input[name="' + name + '"][value="' + val + '"]');
+    if (input) input.checked = true;
+  }
+
+  function setValue(id, val) {
+    var el = document.getElementById(id);
+    if (el) el.value = val === null || val === undefined ? '' : String(val);
+  }
+
+  function fillForm(trade) {
+    var inst = trade.instrument;
+    setRadio('asset_class', inst.asset_class);
+    setValue('symbol', inst.symbol);
+    if (inst.asset_class === 'option') {
+      setRadio('option_type', inst.option_type);
+      setValue('strike', inst.strike);
+      setValue('expiration', inst.expiration_date);
+    }
+    if (inst.asset_class === 'future' && inst.multiplier !== null) {
+      setValue('multiplier', inst.multiplier);
+      multiplierInput.dataset.edited = '1';
+    }
+    setRadio('direction', trade.direction);
+    var account = document.getElementById('broker-account');
+    if (account && trade.broker_account_id) account.value = trade.broker_account_id;
+
+    fills().forEach(function (row) { row.remove(); });
+    trade.fills.forEach(function (f) {
+      var row = addFill({ side: f.side, time: f.executed_at });
+      row.dataset.fillId = f.id;
+      row.querySelector('[name$="[quantity]"]').value = f.quantity;
+      row.querySelector('[name$="[price]"]').value = f.price;
+      row.querySelector('[name$="[fees]"]').value = f.fees || '';
+    });
+    if (!fills().length) addFill();
+    renumberFills();
+
+    setValue('stop-price', trade.plan.stop_price);
+    setValue('target-price', trade.plan.target_price);
+    setValue('planned-risk', trade.plan.planned_risk);
+
+    var setup = document.getElementById('setup');
+    if (setup && trade.organize.setup_id && Array.prototype.some.call(setup.options, function (o) { return o.value === trade.organize.setup_id; })) {
+      setup.value = trade.organize.setup_id;
+    }
+    form.querySelectorAll('input[name="rating"]').forEach(function (r) { r.checked = String(trade.organize.rating) === r.value; });
+    chipInput.querySelectorAll('.chip').forEach(function (chip) { chip.remove(); });
+    tags = [];
+    (trade.organize.tags || []).forEach(addTag);
+    form.querySelectorAll('[name="trade_list_ids[]"]').forEach(function (box) {
+      box.checked = (trade.organize.trade_list_ids || []).indexOf(box.value) !== -1;
+    });
+    setValue('notes', trade.notes);
+
+    var saved = (trade.screenshots || []).length;
+    savedShots = saved;
+    updateMatch();
+    updatePreview();
+    applyUsage();
+  }
+
+  if (editing && deps.loadTrade) {
+    var tradeId = new URLSearchParams(window.location.search).get('id');
+    var title = document.querySelector('[data-form-title]');
+    var crumb = document.querySelector('[data-form-crumb]');
+    if (title) title.textContent = 'Edit trade';
+    if (crumb) crumb.textContent = 'Edit trade';
+    form.querySelectorAll('button[type="submit"][value="save-and-new"]').forEach(function (b) { b.hidden = true; });
+    setSaving(true);
+    deps.loadTrade(tradeId, Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC').then(function (trade) {
+      if (!trade) {
+        showAlert('info', 'This site isn’t connected to TradeLab’s servers yet, so the trade can’t be loaded.');
+        return;
+      }
+      fillForm(trade);
+      if (trade.source === 'import') {
+        showAlert('info', 'This trade came from an import. Fix anything that was read wrong, then save.');
+      }
+    }, function (error) {
+      showAlert('error', error && error.code === 'not_found'
+        ? 'That trade wasn’t found. It may have been deleted.'
+        : (error && error.message) || 'The trade could not be loaded. Try again.');
+    }).then(function () { setSaving(false); });
+  }
 }

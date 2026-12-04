@@ -115,6 +115,7 @@ export function initImport(deps) {
   };
 
   // The send flow: the server's preview, the user's answers, warnings they have seen.
+  // (No overlap check against hand-typed trades: John, 2026-12-03. Duplicates are the server's duplicates issue.)
   var flow = { payload: null, originalFile: null, preview: null, decisions: {}, dismissed: new Set(), busy: false };
 
   function $(selector, scope) { return (scope || root).querySelector(selector); }
@@ -1119,9 +1120,6 @@ export function initImport(deps) {
     actions.innerHTML = '';
     box.hidden = false;
     box.classList.toggle('result--wip', result.status === 'not_connected');
-    var review = $('[data-review]');
-    review.hidden = true;
-    review.innerHTML = '';
 
     if (result.status === 'not_connected') {
       sticker.textContent = 'Almost';
@@ -1145,29 +1143,6 @@ export function initImport(deps) {
     actions.appendChild(link);
     $('[data-action="send"]').hidden = true;
 
-    // 4. Imported trades that overlap ones typed by hand: the user decides, nothing is merged.
-    var overlaps = (saved.review && saved.review.overlaps) || [];
-    if (overlaps.length) {
-      review.hidden = false;
-      review.appendChild(make('h3', 'import-review__title', overlaps.length === 1 ? 'Check this overlap' : 'Check these ' + overlaps.length + ' overlaps'));
-      review.appendChild(make('p', 'field__hint',
-        'These imported trades cover the same symbol, account and time as a trade you entered by hand. They may be the same trade. Nothing was merged or removed, so look through them and keep the one you want.'));
-      var table = make('table', 'import-review__table');
-      var head = make('tr');
-      ['Symbol', 'Opened', 'Closed'].forEach(function (t) { head.appendChild(make('th', '', t)); });
-      table.appendChild(head);
-      overlaps.forEach(function (o) {
-        var tr = make('tr');
-        tr.appendChild(make('td', '', o.symbol));
-        tr.appendChild(make('td', '', formatWhen(o.opened_at)));
-        tr.appendChild(make('td', '', formatWhen(o.closed_at)));
-        table.appendChild(tr);
-      });
-      review.appendChild(table);
-      var open = make('a', 'btn btn--secondary btn--sm', 'Review in my trades');
-      open.href = deps.tradesHref + '?imported=1&review=overlaps';
-      review.appendChild(open);
-    }
     box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }
 
@@ -1345,7 +1320,6 @@ export function initImport(deps) {
     $('#import-skip-problems').checked = false;
     $('[data-result]').hidden = true;
     $('[data-issues]').hidden = true;
-    $('[data-review]').hidden = true;
     flow.preview = null;
     $('[data-action="send"]').hidden = false;
     $('[data-action="send"]').disabled = false;
