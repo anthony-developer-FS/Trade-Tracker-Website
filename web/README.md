@@ -19,7 +19,8 @@ app refuses to start if it detects a secret key (`src/lib/supabase/config.ts`).
 
 ## Built to move
 
-- **Static output.** `npm run build` makes plain files (`adapter-static`). They run on GitHub Pages,
+- **Two build modes.** `ADAPTER=node npm run build` makes a Node server (`build/index.js`, `adapter-node`) for
+  Hostinger Node hosting; test.trade-lab.net uses it. Without `ADAPTER`, `npm run build` makes plain files (`adapter-static`). The static files run on GitHub Pages,
   Netlify, Cloudflare Pages, S3 or any web server, so moving to our own hosting changes nothing in the code.
 - **Settings come from environment variables** (`PUBLIC_SUPABASE_URL`, `PUBLIC_SUPABASE_ANON_KEY`), set on
   the machine that builds the site. No keys are stored in the repository.

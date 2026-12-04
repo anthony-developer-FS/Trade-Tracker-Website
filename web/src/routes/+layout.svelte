@@ -3,7 +3,7 @@
   import { startAuth } from '#lib/auth/session.svelte.ts';
   import { theme } from '#lib/theme.svelte.ts';
   import { PUBLIC_SITE_ENV } from '$app/env/public';
-  import { isStaging } from '#lib/site-env';
+  import { isStaging } from '#lib/site-env.ts';
 
   import '#lib/styles/themes/popmarket.css';
   import '#lib/styles/base.css';
