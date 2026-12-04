@@ -25,6 +25,7 @@ jobs:
       # Override with repository variables of the same names if the project changes.
       PUBLIC_SUPABASE_URL: ${{ vars.PUBLIC_SUPABASE_URL || 'https://ifegwziryhucjohgqxml.supabase.co' }}
       PUBLIC_SUPABASE_ANON_KEY: ${{ vars.PUBLIC_SUPABASE_ANON_KEY || 'sb_publishable_m6J6TQXQtQzlvdYtYKEaQw_kdJxyC0F' }}
+      PUBLIC_API_URL: ${{ vars.PUBLIC_API_URL || '' }}
       # Project site lives at https://<user>.github.io/<repo>/
       BASE_PATH: /${{ github.event.repository.name }}
     steps:
@@ -85,6 +86,7 @@ jobs:
     env:
       PUBLIC_SUPABASE_URL: ${{ vars.PUBLIC_SUPABASE_URL || 'https://ifegwziryhucjohgqxml.supabase.co' }}
       PUBLIC_SUPABASE_ANON_KEY: ${{ vars.PUBLIC_SUPABASE_ANON_KEY || 'sb_publishable_m6J6TQXQtQzlvdYtYKEaQw_kdJxyC0F' }}
+      PUBLIC_API_URL: ${{ vars.PUBLIC_API_URL || '' }}
       BASE_PATH: ''
     steps:
       - uses: actions/checkout@v4

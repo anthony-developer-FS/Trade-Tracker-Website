@@ -891,3 +891,27 @@ html:root .import-send:hover { background: var(--pop-lemon); }
 
 .import-actions [data-action="next"] { margin-left: auto; }
 .import-actions__note:not(:empty) + [data-action="next"] { margin-left: 0; }
+
+/* Click-to-match popup */
+.dialog--wide { width: min(96vw, 60rem); max-width: none; }
+.pick-table__wrap { overflow: auto; max-height: 60vh; border: 2px solid var(--pop-ink, currentColor); }
+.pick-table { border-collapse: collapse; width: 100%; font-size: 0.875rem; }
+.pick-table th, .pick-table td { padding: 0.35rem 0.6rem; text-align: left; white-space: nowrap; border-bottom: 1px solid rgb(0 0 0 / 0.12); }
+.pick-table th { vertical-align: bottom; position: sticky; top: 0; background: var(--pop-lemon, #fff3a3); }
+.pick-table__col { all: unset; cursor: pointer; font-weight: 700; padding: 0.2rem 0.4rem; border-radius: 0.3rem; }
+.pick-table__col:hover, .pick-table__col:focus-visible { outline: 3px solid var(--pop-ink, currentColor); }
+.pick-table__col.is-current { text-decoration: underline wavy; }
+.pick-table__used { display: block; font-size: 0.7rem; font-weight: 600; opacity: 0.7; }
+.map-row__pick { margin-top: 0.35rem; }
+
+/* Server questions before saving */
+.import-issues__title, .import-review__title { margin: 0; }
+.import-issues__errors summary { cursor: pointer; font-weight: 600; }
+.import-issue { border: 2px solid var(--pop-ink, currentColor); padding: 0.9rem 1rem; display: grid; gap: 0.5rem; margin: 0; }
+.import-issue--warning { background: var(--pop-lemon, #fff3a3); }
+.import-issue__message { font-weight: 700; padding: 0 0.3rem; }
+.import-issue__all { opacity: 0.85; }
+.import-issue__dates, .import-review__table { border-collapse: collapse; font-size: 0.875rem; }
+.import-issue__dates th, .import-issue__dates td, .import-review__table th, .import-review__table td { padding: 0.25rem 0.8rem 0.25rem 0; text-align: left; }
+.pick-table__col { text-decoration: underline dotted; text-underline-offset: 0.2em; }
+.pick-table__col::after { content: ' ↓'; opacity: 0.6; }

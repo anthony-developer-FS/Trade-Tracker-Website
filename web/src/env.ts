@@ -20,6 +20,12 @@ export const variables = defineEnvVars({
     description: 'Supabase anon / publishable key. Never the service_role / secret key.',
     schema: (value) => value || undefined
   },
+  PUBLIC_API_URL: {
+    public: true,
+    static: true,
+    description: 'TradeLab API base URL, e.g. https://api.trade-lab.net. Empty: saving reports "not connected".',
+    schema: (value) => value || undefined
+  },
   PUBLIC_SITE_ENV: {
     public: true,
     static: true,

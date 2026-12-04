@@ -3,7 +3,7 @@
   import '#lib/styles/pages/import.css';
   import { onMount } from 'svelte';
   import { asset } from '$app/paths';
-  import { submitImport } from '#lib/api/trades.ts';
+  import { commitImport, previewImport, suggestMapping } from '#lib/api/imports.ts';
   import { initImport } from '#lib/legacy/import.js';
   import { initAccountPicker } from '#lib/legacy/accountPicker.js';
 
@@ -27,7 +27,9 @@
       .then(() => {
         if (controller.signal.aborted) return;
         initImport({
-          submitImport,
+          previewImport,
+          commitImport,
+          suggestMapping,
           tradesHref: resolve('/(app)/app/trades'),
           signal: controller.signal
         });
@@ -129,23 +131,22 @@
             <div class="field">
               <label class="field__label" for="import-account">Account</label>
               <select class="select" id="import-account" name="broker_account_id" data-setting="broker_account_id">
-                <option value="">No account (Main)</option>
+                <option value="">No account</option>
               </select>
-              <span class="field__hint">Optional. Every trade in this file goes to this account; with none, they show as Main.</span>
+              <span class="field__hint">Optional. Every trade in this file is filed under this account. Every trade is always in All accounts.</span>
             </div>
 
             <div class="field">
-              <label class="field__label" for="import-broker">Where is it from? <span class="field__optional">(optional)</span></label>
+              <label class="field__label" for="import-broker">Where is it from?</label>
               <select class="select" id="import-broker" data-setting="broker_hint">
-                <option value="">My own sheet, or not sure</option>
+                <option value="">My own sheet, another broker, or not sure</option>
                 <option value="schwab">Charles Schwab / thinkorswim</option>
                 <option value="fidelity">Fidelity</option>
                 <option value="robinhood">Robinhood</option>
-                <option value="ibkr">Interactive Brokers</option>
+                <option value="interactive_brokers">Interactive Brokers</option>
                 <option value="webull">Webull</option>
                 <option value="tradovate">Tradovate</option>
                 <option value="ninjatrader">NinjaTrader</option>
-                <option value="other">Another broker</option>
               </select>
             </div>
 
@@ -188,7 +189,8 @@
       <div class="import-panel__head">
         <div>
           <h2 class="import-panel__title" id="step2-title" tabindex="-1">Match your columns</h2>
-          <p class="import-panel__lead">We guessed what each column is from its name. Fix anything that looks off.</p>
+          <p class="import-panel__lead">We guessed what each column is from its name. Fix anything that looks off, or click “Pick from sheet” to point at the column.</p>
+          <p class="field__hint" data-suggestion-note role="status" hidden></p>
         </div>
         <div class="header-row">
           <label class="field__label" for="import-header-row">Headers are on row</label>
@@ -301,12 +303,18 @@
             Import <span data-send-count>0</span> rows
           </button>
 
+          <!-- Questions from the server before anything is saved -->
+          <div class="card import-issues stack stack--md" data-issues hidden aria-live="polite"></div>
+
           <!-- After the send step -->
           <div class="card result" data-result hidden>
             <p class="result__sticker" data-result-sticker>Almost</p>
             <p class="result__text" data-result-text></p>
             <div class="cluster" data-result-actions></div>
           </div>
+
+          <!-- Imported trades that overlap ones typed by hand -->
+          <div class="card import-review stack stack--md" data-review hidden></div>
         </div>
       </div>
     </section>

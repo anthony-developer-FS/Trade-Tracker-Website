@@ -7,15 +7,12 @@
  * matching fills into trades, normalizing symbols and options, P&L, scoring,
  * de-duplication, analytics. None of that logic belongs in client code.
  *
- * Both functions below are STUBS. They do not talk to anything yet. When the
- * server is ready, replace the body of each one with the real call and keep
- * the signature, the payload shapes and the return shape the same, so the
- * pages need no changes.
+ * submitTrade calls POST /trades (trades-core.ts). Imports go through
+ * imports.ts (preview, confirm, commit). Without PUBLIC_API_URL they resolve
+ * { status: 'not_connected' } and the page says so.
  *
- * Return shape (a Promise that resolves to):
- *   { status: 'ok',            id?: string }   server accepted the payload
- *   { status: 'not_connected' }                this stub; the page says so
- * Reject with an Error (a message the user can read) when the server refuses.
+ * Return shape: { status: 'ok', id } or { status: 'not_connected' }.
+ * Rejects with an ApiError (http.ts) whose message the user can read.
  *
  * Payloads are plain JSON-safe objects. Files travel separately (second
  * argument) so the server can take them as multipart uploads.
@@ -37,7 +34,7 @@
  *     multiplier: number | null             // futures only: dollars per 1.0 point, chosen by the user; null otherwise
  *   },
  *   direction: 'long' | 'short',
- *   broker_account_id: string | null,   // null = no account (shown as "Main")
+ *   broker_account_id: string | null,   // null = no account (the trade is still in All accounts)
  *   fills: [{
  *     side: 'buy' | 'sell',
  *     executed_at: 'YYYY-MM-DDTHH:mm:ss',   // wall-clock time in time_zone
@@ -90,18 +87,9 @@
  * working out what each row means and building trades all happen on the server.
  */
 
-export type SubmitResult = { status: 'ok'; id?: string } | { status: 'not_connected' };
+import { api } from './connection.ts';
+import { createTradesApi } from './trades-core.ts';
 
-// TODO(server): replace with the real request, e.g. a fetch() to our API
-// with the user's access token. Keep the arguments and the return shape.
-export async function submitTrade(payload: unknown, screenshots: File[]): Promise<SubmitResult> {
-  console.info('[TradeLab] submitTrade is not connected to a server yet. Payload:', payload, screenshots);
-  return { status: 'not_connected' };
-}
+export type { SubmitResult } from './trades-core.ts';
 
-// TODO(server): replace with the real upload. Large imports may need to be
-// split into batches here; the rest of the app does not need to know.
-export async function submitImport(payload: unknown, originalFile: File | null): Promise<SubmitResult> {
-  console.info('[TradeLab] submitImport is not connected to a server yet. Payload:', payload, originalFile);
-  return { status: 'not_connected' };
-}
+export const { submitTrade } = createTradesApi(api);

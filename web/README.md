@@ -46,7 +46,7 @@ src/routes/(site)/          Public pages: home, privacy, terms, contact
 src/routes/(auth)/          Log in, sign up, forgot password, reset password
 src/routes/(app)/           Pages that need a signed-in user (guarded in the layout): trade log, add trade, import
 src/lib/legacy/            Add trade and import behaviour carried over from the original scripts
-src/lib/api/               The only place data leaves the browser for our servers (stubs for now)
+src/lib/api/               The only place data leaves the browser for our servers (*-core.ts are pure and tested)
 static/vendor/sheetjs/     Self-hosted spreadsheet reader, loaded only on the import page
 ```
 
@@ -58,6 +58,6 @@ Imports use `#lib/...` (SvelteKit 3 replaced `$lib`), written with the file exte
    forgot / reset password, legal pages.
 2. **Public pages (done).** Full landing page; contact form validates and sends through a stub (`src/lib/api/contact.ts`) until an endpoint is chosen.
 3. **Trade pages (done).** Trade log (still sample rows), add trade and import (SheetJS reader), behind the `(app)` guard. Their behaviour is the original scripts moved into `src/lib/legacy/`; turning them into reactive Svelte is a later cleanup.
-4. **Server hand-off.** Move `submitTrade` / `submitImport` and the contact endpoint into `src/lib/api/` and connect them to our API.
+4. **Server hand-off (in progress).** Add Trade save, accounts and usage, and the import flow (preview, questions, commit, overlap review) call TradeLab-Backend through `src/lib/api/` (`http.ts` client, `connection.ts` binds `PUBLIC_API_URL` and the Supabase token). With `PUBLIC_API_URL` empty they report "not connected". Still to come: loading trades (Trade log, edit) once the backend has `GET /trades`, and the contact endpoint.
 5. **Installable app.** Service worker, offline shell, real icons; then Capacitor and Tauri shells.
 6. **Cut over.** Deploy `web/build` to the real host, retire the root HTML site and `assets/js`.

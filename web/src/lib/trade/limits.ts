@@ -1,13 +1,26 @@
 /**
- * Free-plan limits and the label for trades without an account.
- * Business numbers, not final: change them here and nowhere else.
- * The server enforces the same limits; these only drive the meters and messages.
+ * Plan meters and the label for trades without an account.
+ *
+ * The meters read the user's real limits from GET /usage (`Meter`, null limit =
+ * unlimited). The FREE_MAX_* numbers are only the offline stand-in's values and
+ * fallback messages; the server enforces the real limits.
  */
 export const FREE_MAX_ACCOUNTS = 2;
 export const FREE_MAX_TRADES = 150;
 export const FREE_MAX_SCREENSHOTS = 5;
 export const FREE_MAX_SCREENSHOTS_PER_TRADE = 1;
-export const NO_ACCOUNT_LABEL = 'Main';
+export const NO_ACCOUNT_LABEL = 'No account';
+export const ALL_ACCOUNTS_LABEL = 'All accounts';
+
+export type Meter = { used: number; limit: number | null };
+
+export function meterText(meter: Meter, noun: string): string {
+  return meter.limit === null ? `${meter.used} ${noun} · Unlimited` : usageText(meter.used, meter.limit, noun);
+}
+
+export function meterFull(meter: Meter): boolean {
+  return meter.limit !== null && meter.used >= meter.limit;
+}
 
 export function usageText(used: number, max: number, noun: string): string {
   return `${used} of ${max} ${noun} used`;

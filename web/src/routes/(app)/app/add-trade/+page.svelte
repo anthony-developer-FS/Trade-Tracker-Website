@@ -95,9 +95,9 @@
               <div class="field">
                 <label class="field__label" for="broker-account">Account</label>
                 <select class="select" id="broker-account" name="broker_account_id">
-                  <option value="">No account (Main)</option>
+                  <option value="">No account</option>
                 </select>
-                <span class="field__hint">Optional. Trades without an account show as Main.</span>
+                <span class="field__hint">Optional. A label for comparing accounts. Every trade is always in All accounts.</span>
               </div>
 
               <fieldset class="fieldset">
