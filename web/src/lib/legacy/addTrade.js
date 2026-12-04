@@ -15,14 +15,7 @@
 import { parseFillInput, summarizeTrade } from '#lib/trade/trade-math.ts';
 import { describeOption, normalizeFuturesSymbol, parseOccSymbol, suggestFutures } from '#lib/trade/contracts.ts';
 import { formatHold, formatMoney, formatPrice, formatR } from '#lib/trade/format.ts';
-import {
-  FREE_MAX_SCREENSHOTS,
-  FREE_MAX_SCREENSHOTS_PER_TRADE,
-  FREE_MAX_TRADES,
-  isAtLimit,
-  limitMessage,
-  usageText
-} from '#lib/trade/limits.ts';
+import { FREE_MAX_SCREENSHOTS_PER_TRADE, meterFull, meterText } from '#lib/trade/limits.ts';
 
 export function initAddTrade(deps) {
 
@@ -42,8 +35,14 @@ export function initAddTrade(deps) {
   var statusBadge = form.querySelector('[data-summary="status"]');
 
   var tags = [];
-  var usage = { trades: 0, accounts: 0, screenshots: 0 }; // from deps.getUsage()
-  var blocked = false; // true at the plan's trade limit
+  // Plan meters from deps.getUsage() (GET /usage). A null limit means unlimited.
+  var usage = {
+    trades: { used: 0, limit: null },
+    accounts: { used: 0, limit: null },
+    screenshots: { used: 0, limit: null }
+  };
+  var blocked = false; // true at the plan's trade limit (never when editing)
+  var editing = !!new URLSearchParams(window.location.search).get('id');
   var screenshots = [];
   var thumbs = null;
 
@@ -361,15 +360,15 @@ export function initAddTrade(deps) {
 
   function applyUsage() {
     if (meter) {
-      meter.textContent = usageText(usage.trades, FREE_MAX_TRADES, 'trades');
+      meter.textContent = meterText(usage.trades, 'trades');
       meter.hidden = false;
     }
-    blocked = isAtLimit(usage.trades, FREE_MAX_TRADES);
+    blocked = !editing && meterFull(usage.trades);
     if (upgradeBox) upgradeBox.hidden = !blocked;
     form.querySelectorAll('button[type="submit"]').forEach(function (button) { button.disabled = blocked || saving; });
     if (screenshotCount) {
       screenshotCount.textContent = screenshots.length + ' of ' + MAX_SCREENSHOTS + ' on this trade \u00b7 ' +
-        (usage.screenshots + screenshots.length) + ' of ' + FREE_MAX_SCREENSHOTS + ' screenshots used';
+        meterText({ used: usage.screenshots.used + screenshots.length, limit: usage.screenshots.limit }, 'screenshots');
     }
   }
 
@@ -525,8 +524,8 @@ export function initAddTrade(deps) {
         problems.push(file.name + ' is over 10 MB.');
       } else if (screenshots.length >= MAX_SCREENSHOTS) {
         problems.push('Your plan allows ' + MAX_SCREENSHOTS + ' screenshot per trade.');
-      } else if (usage.screenshots + screenshots.length >= FREE_MAX_SCREENSHOTS) {
-        problems.push(limitMessage('screenshot_limit_reached', 'You have reached your screenshot limit.'));
+      } else if (meterFull({ used: usage.screenshots.used + screenshots.length, limit: usage.screenshots.limit })) {
+        problems.push('Your plan allows ' + usage.screenshots.limit + ' screenshots in total. Delete one or upgrade to add more.');
       } else {
         screenshots.push(file);
       }
@@ -719,8 +718,8 @@ export function initAddTrade(deps) {
         showAlert('info', 'Your trade was checked and packed, but TradeLab’s servers are not connected yet, so nothing was saved. The payload is in the browser console.');
         return;
       }
-      usage.trades += 1;
-      usage.screenshots += screenshots.length;
+      if (!editing) usage.trades.used += 1;
+      usage.screenshots.used += screenshots.length;
       applyUsage();
       if (intent === 'save-and-new') {
         resetForNext();
@@ -729,12 +728,13 @@ export function initAddTrade(deps) {
         deps.onSaved();
       }
     }, function (error) {
-      // Limit errors carry a readable message and a hint; show the message as is.
-      showAlert('error', (error && error.message) || limitMessage(error && error.hint, 'The trade could not be saved. Try again.'));
-      if (error && error.hint === 'trade_limit_reached') {
-        usage.trades = Math.max(usage.trades, FREE_MAX_TRADES);
-        applyUsage();
+      // ApiError (lib/api/http.ts): the server's message is written for the user.
+      showAlert('error', (error && error.message) || 'The trade could not be saved. Try again.');
+      if (error && error.code === 'limit_reached') {
+        // The server is the final word: refresh the meters so the upgrade box shows.
+        if (deps.getUsage) deps.getUsage().then(function (u) { usage = u; applyUsage(); }, function () {});
       }
+      if (error && error.code === 'unauthorized' && deps.onSignedOut) deps.onSignedOut();
     }).then(function () {
       setSaving(false);
     });

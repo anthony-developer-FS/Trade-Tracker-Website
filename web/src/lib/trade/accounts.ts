@@ -1,5 +1,4 @@
 /** Rules for a tracked account (a broker or strategy label a trade can be filed under). */
-import { NO_ACCOUNT_LABEL } from './limits.ts';
 
 export type Account = {
   id: string;
@@ -51,7 +50,9 @@ export function validateAccountInput(
   };
 }
 
-/** The confirmation shown after "Move to account": `accountName` is null for Main. */
+/** The confirmation shown after "Move to account": `accountName` null means taken out of any account. */
 export function movedMessage(count: number, accountName: string | null): string {
-  return `${count} ${count === 1 ? 'trade' : 'trades'} moved to ${accountName ?? NO_ACCOUNT_LABEL}.`;
+  const noun = `${count} ${count === 1 ? 'trade' : 'trades'}`;
+  if (accountName === null) return `${noun} taken out of their account. They stay in All accounts.`;
+  return `${noun} moved to ${accountName}.`;
 }

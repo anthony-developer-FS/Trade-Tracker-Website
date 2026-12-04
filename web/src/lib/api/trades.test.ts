@@ -1,0 +1,31 @@
+import { describe, expect, test, vi } from 'vitest';
+import { createTradesApi } from './trades-core';
+import type { Api } from './http';
+
+function fakeApi(result: unknown) {
+  const request = vi.fn(async () => result);
+  return { api: { connected: true, request } as unknown as Api, request };
+}
+
+describe('submitTrade', () => {
+  test('sends JSON when there are no screenshots', async () => {
+    const { api, request } = fakeApi({ status: 'ok', id: 't1' });
+    expect(await createTradesApi(api).submitTrade({ kind: 'manual_trade' }, [])).toEqual({ status: 'ok', id: 't1' });
+    expect(request).toHaveBeenCalledWith('POST', '/trades', { json: { kind: 'manual_trade' } });
+  });
+
+  test('sends multipart with the payload and each screenshot', async () => {
+    const { api, request } = fakeApi({ status: 'ok', id: 't1' });
+    const shot = new File(['x'], 'chart.png', { type: 'image/png' });
+    await createTradesApi(api).submitTrade({ kind: 'manual_trade' }, [shot]);
+    const form = (request.mock.calls[0] as unknown as [string, string, { form: FormData }])[2].form;
+    expect(form.get('payload')).toBe('{"kind":"manual_trade"}');
+    expect((form.getAll('screenshots')[0] as File).name).toBe('chart.png');
+  });
+
+  test('reports not_connected without an API URL', async () => {
+    const api = { connected: false, request: vi.fn() } as unknown as Api;
+    expect(await createTradesApi(api).submitTrade({}, [])).toEqual({ status: 'not_connected' });
+    expect(api.request).not.toHaveBeenCalled();
+  });
+});
