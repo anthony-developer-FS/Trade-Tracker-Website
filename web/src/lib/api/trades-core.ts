@@ -7,7 +7,7 @@ export function createTradesApi(api: Api) {
   return {
     /**
      * Create (trade_id null) or edit a manual trade. Screenshots go as multipart.
-     * Rejects with an ApiError: 409 limit_reached (`limit`), 409 not_editable,
+     * Rejects with an ApiError: 409 limit_reached (`limit`),
      * 400 invalid_payload (message names the field), 404 not_found.
      */
     async submitTrade(payload: unknown, screenshots: File[]): Promise<SubmitResult> {

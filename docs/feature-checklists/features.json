@@ -607,7 +607,7 @@
               "name": "Save trade",
               "desc": "Checks the form, packs the trade and sends it, then returns to the trade log with a confirmation.",
               "status": "built",
-              "note": "POST /trades (JSON, or multipart with screenshots). Server errors (plan limit, field problems, imported trade not editable) show in the form. Connected to the TradeLab API; it goes live once the site is given the API address (PUBLIC_API_URL). Without it the page still says the servers are not connected."
+              "note": "POST /trades (JSON, or multipart with screenshots). Server errors (plan limit, field problems) show in the form. Fill times are sent in the browser's own time zone, detected automatically. Connected to the TradeLab API; it goes live once the site is given the API address (PUBLIC_API_URL). Without it the page still says the servers are not connected."
             },
             {
               "name": "Save and add another",
@@ -622,9 +622,9 @@
             },
             {
               "name": "Edit an existing trade",
-              "desc": "Opening a trade pre-fills the form and saving updates it. The title changes to Edit trade.",
+              "desc": "Open any trade, typed or imported, in this form and change it, so a mis-imported trade can be fixed without re-importing the sheet.",
               "status": "progress",
-              "note": "Saving an edit is wired (trade_id). Loading the trade into the form waits on GET /trades/:id, the next backend stage."
+              "note": "Saving an edit is wired (trade_id). Loading the trade into the form waits on GET /trades/:id, which the backend is building. Imported trades will be editable too."
             },
             {
               "name": "Unsaved-changes warning",
