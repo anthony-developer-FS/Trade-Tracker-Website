@@ -386,21 +386,9 @@
 
             <fieldset class="fieldset">
               <legend>Lists</legend>
-              <div class="list-choices" data-list-choices>
-                <label class="choice">
-                  <input type="checkbox" name="trade_list_ids[]" value="schwab-options">
-                  <span class="color-dot" style="--dot-color: var(--color-primary)"></span>
-                  Schwab options
-                  <span class="choice__meta">61 trades</span>
-                </label>
-                <label class="choice">
-                  <input type="checkbox" name="trade_list_ids[]" value="fidelity-stocks" checked>
-                  <span class="color-dot" style="--dot-color: var(--color-gain)"></span>
-                  Fidelity stocks
-                  <span class="choice__meta">83 trades</span>
-                </label>
-              </div>
-              <p class="field__hint list-choices__hint" data-list-usage>2 of 2 lists used. The trade always stays in your full trade log.</p>
+              <!-- Filled from the user's lists once the lists API exists. Until then nothing is offered. -->
+              <div class="list-choices" data-list-choices></div>
+              <p class="field__hint list-choices__hint" data-list-usage>Lists are coming soon. Every trade is always in your full trade log.</p>
             </fieldset>
           </div>
         </section>
