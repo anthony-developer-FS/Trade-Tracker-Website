@@ -94,6 +94,10 @@
         <label class="field__label" for="filter-setup">Setup</label>
         <select class="select" id="filter-setup" name="setup_id">
           <option value="">Any setup</option>
+          <option value="breakout">Breakout</option>
+          <option value="vwap-fade">VWAP fade</option>
+          <option value="opening-range">Opening range</option>
+          <option value="earnings-drift">Earnings drift</option>
         </select>
       </div>
       <div class="field">
@@ -106,11 +110,11 @@
       </div>
       <div class="field">
         <label class="field__label" for="filter-from">From</label>
-        <input class="input" type="date" id="filter-from" name="from">
+        <input class="input" type="date" id="filter-from" name="from" value="2026-10-01">
       </div>
       <div class="field">
         <label class="field__label" for="filter-to">To</label>
-        <input class="input" type="date" id="filter-to" name="to">
+        <input class="input" type="date" id="filter-to" name="to" value="2026-10-31">
       </div>
       <div class="filters__actions">
         <button class="btn btn--ghost" type="reset">Clear</button>

@@ -347,6 +347,9 @@
                 <label class="field__label" for="setup">Setup</label>
                 <select class="select" id="setup" name="setup_id">
                   <option value="">No setup</option>
+                  <option value="breakout">Breakout</option>
+                  <option value="vwap-fade">VWAP fade</option>
+                  <option value="opening-range">Opening range</option>
                   <option value="__new">+ New setup…</option>
                 </select>
               </div>
@@ -370,6 +373,7 @@
             <div class="field">
               <label class="field__label" for="tag-input">Tags</label>
               <div class="chip-input" data-chip-input>
+                <span class="chip" id="starter">Followed plan<button class="chip__remove" type="button" aria-label="Remove tag Followed plan"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M3 3l6 6M9 3L3 9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button></span>
                 <input class="chip-input__field" type="text" id="tag-input" placeholder="Add a tag and press Enter" autocomplete="off">
               </div>
               <div class="chip-suggestions" aria-label="Suggested tags" data-tag-suggestions>
