@@ -13,7 +13,7 @@
  * The send step is deps.submitTrade (src/lib/api/trades.ts), where the payload shape is documented.
  */
 import { parseFillInput, summarizeTrade } from '#lib/trade/trade-math.ts';
-import { describeOption, normalizeFuturesSymbol, parseOccSymbol, suggestFutures } from '#lib/trade/contracts.ts';
+import { describeOption, futuresMultiplier, normalizeFuturesSymbol, parseOccSymbol, symbolPlaceholder } from '#lib/trade/contracts.ts';
 import { formatHold, formatMoney, formatPrice, formatR } from '#lib/trade/format.ts';
 import { FREE_MAX_SCREENSHOTS_PER_TRADE, meterFull, meterText } from '#lib/trade/limits.ts';
 
@@ -210,6 +210,7 @@ export function initAddTrade(deps) {
 
   var matchBox = form.querySelector('[data-match]');
   var multiplierInput = document.getElementById('multiplier');
+  var multiplierField = form.querySelector('[data-multiplier-field]');
 
   function assetClass() {
     return field('asset_class').value;
@@ -221,23 +222,14 @@ export function initAddTrade(deps) {
     var text = '';
     var warn = false;
 
-    if (klass === 'future' && symbol) {
-      var spec = suggestFutures(symbol);
-      if (spec) {
-        text = 'Suggested for ' + spec.root + ': ' + spec.name + ', $' + spec.multiplier + ' per point. Change it if yours differs.';
-        // Only fill a multiplier the user has not typed themselves.
-        if (!multiplierInput.dataset.edited && (multiplierInput.value === '' || multiplierInput.dataset.auto === '1')) {
-          multiplierInput.value = String(spec.multiplier);
-          multiplierInput.dataset.auto = '1';
-        }
-      } else {
-        text = 'Unknown contract. Enter its point value in the Multiplier field.';
-        warn = true;
-        if (multiplierInput.dataset.auto === '1') {
-          multiplierInput.value = '';
-          delete multiplierInput.dataset.auto;
-        }
-      }
+    var futures = klass === 'future' ? futuresState() : null;
+    if (multiplierField) multiplierField.hidden = !(futures && futures.kind === 'unlisted');
+
+    if (futures && futures.kind === 'listed') {
+      text = futures.spec.root + ': ' + futures.spec.name + ', $' + futures.spec.multiplier + ' per point. Set automatically.';
+    } else if (futures && futures.kind === 'unlisted') {
+      text = futures.root + ' isn\u2019t on our list yet. Enter its multiplier below.';
+      warn = true;
     } else if (klass === 'option' && symbol) {
       var occ = parseOccSymbol(symbol);
       if (occ) {
@@ -255,7 +247,7 @@ export function initAddTrade(deps) {
           type: field('option_type').value,
           strike: strike,
           expiration: expiration
-        }) + ', 100 shares per contract';
+        }) + ', 100 shares per contract. Enter the premium per share: 2.50 is $250 a contract.';
       }
     }
 
@@ -266,22 +258,26 @@ export function initAddTrade(deps) {
     }
   }
 
-  if (multiplierInput) {
-    // Once the user types in the field, a suggestion never overwrites it again (even if they empty it to retype).
-    multiplierInput.addEventListener('input', function () {
-      delete multiplierInput.dataset.auto;
-      multiplierInput.dataset.edited = '1';
-    });
+  // Listed contracts use our table; only an unlisted root takes the typed multiplier.
+  function futuresState() {
+    return futuresMultiplier(value('symbol'), multiplierInput ? multiplierInput.value : '');
   }
 
-  // The multiplier for the live preview: stocks and crypto 1, options 100, futures what the user entered.
+  // Each market gets an example symbol that fits it.
+  var symbolInput = document.getElementById('symbol');
+  function applyPlaceholder() {
+    symbolInput.placeholder = symbolPlaceholder(assetClass());
+  }
+  applyPlaceholder();
+  form.addEventListener('change', function (event) {
+    if (event.target.name === 'asset_class') applyPlaceholder();
+  });
+
+  // The multiplier for the live preview: stocks and crypto 1, options 100, futures from our table (or typed, if unlisted).
   function multiplier() {
     var klass = assetClass();
     if (klass === 'option') return 100;
-    if (klass === 'future') {
-      var chosen = numberOrNull(value('multiplier'));
-      return chosen > 0 ? chosen : null;
-    }
+    if (klass === 'future') return futuresState().multiplier;
     return 1;
   }
 
@@ -320,7 +316,9 @@ export function initAddTrade(deps) {
       setSummary('net-pnl', dash);
       if (statusBadge) statusBadge.textContent = 'Draft \u00b7 ' + fills().length + (fills().length === 1 ? ' fill' : ' fills');
       if (warning) {
-        warning.textContent = klass === 'future' && mult === null && complete.length ? 'Enter the multiplier to see P&L.' : '';
+        warning.textContent = klass === 'future' && mult === null && complete.length
+          ? (futuresState().kind === 'empty' ? 'Enter the contract to see P&L.' : 'Enter the multiplier to see P&L.')
+          : '';
         warning.hidden = !warning.textContent;
       }
       return;
@@ -573,8 +571,8 @@ export function initAddTrade(deps) {
         option_type: isOption ? field('option_type').value : null,
         strike: isOption ? numberOrNull(value('strike')) : null,
         expiration_date: isOption ? (value('expiration') || null) : null,
-        // Futures only: dollars per 1.0 point, chosen by the user (a suggestion is only a default).
-        multiplier: assetClass === 'future' ? numberOrNull(value('multiplier')) : null
+        // Futures only: dollars per 1.0 point. From our table for a listed contract; typed by the user only for an unlisted one.
+        multiplier: isFuture ? futuresState().multiplier : null
       },
       direction: field('direction').value,
       broker_account_id: value('broker-account') || null,
@@ -632,8 +630,7 @@ export function initAddTrade(deps) {
     }
 
     if (payload.instrument.asset_class === 'future') {
-      var chosen = payload.instrument.multiplier;
-      if (chosen === null || !(chosen > 0)) fail('Enter the futures multiplier, above 0.', document.getElementById('multiplier'));
+      if (payload.instrument.symbol && payload.instrument.multiplier === null) fail('This contract isn\u2019t on our list. Enter its multiplier, above 0.', multiplierInput);
     }
 
     var rows = fills();
@@ -686,8 +683,7 @@ export function initAddTrade(deps) {
     while (fills().length < 2) addFill();
     fills().forEach(function (row) { row.querySelector('[name$="[executed_at]"]').value = nowLocal(); });
     renumberFills();
-    delete multiplierInput.dataset.auto;
-    delete multiplierInput.dataset.edited;
+    applyPlaceholder();
 
     chipInput.querySelectorAll('.chip').forEach(function (chip) { chip.remove(); });
     tags = [];
@@ -767,10 +763,8 @@ export function initAddTrade(deps) {
       setValue('strike', inst.strike);
       setValue('expiration', inst.expiration_date);
     }
-    if (inst.asset_class === 'future' && inst.multiplier !== null) {
-      setValue('multiplier', inst.multiplier);
-      multiplierInput.dataset.edited = '1';
-    }
+    // Only an unlisted contract shows the field; for a listed one the table value wins anyway.
+    if (inst.asset_class === 'future' && inst.multiplier !== null) setValue('multiplier', inst.multiplier);
     setRadio('direction', trade.direction);
     var account = document.getElementById('broker-account');
     if (account && trade.broker_account_id) account.value = trade.broker_account_id;
@@ -805,6 +799,7 @@ export function initAddTrade(deps) {
 
     var saved = (trade.screenshots || []).length;
     savedShots = saved;
+    applyPlaceholder();
     updateMatch();
     updatePreview();
     applyUsage();

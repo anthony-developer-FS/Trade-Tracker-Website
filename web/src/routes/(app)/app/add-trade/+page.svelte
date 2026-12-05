@@ -86,11 +86,11 @@
                   <span class="market-only market-only--stock">Ticker</span>
                   <span class="market-only market-only--option">Underlying</span>
                   <span class="market-only market-only--future">Contract</span>
-                  <span class="market-only market-only--crypto">Pair</span>
+                  <span class="market-only market-only--crypto">Asset or pair</span>
                 </label>
                 <input class="input input--mono" type="text" id="symbol" name="symbol" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="AAPL" required>
                 <span class="field__hint market-only market-only--future">Root and month, e.g. ESZ6 or MESZ6.</span>
-                <span class="field__hint market-only market-only--crypto">e.g. BTC-USD or ETH-USDT</span>
+                <span class="field__hint market-only market-only--crypto">Type a coin like BTC or ETH, or a pair like BTC-USD. Every kind of trade is supported: buys, sells, shorts and partial fills.</span>
                 <span class="field__hint match" data-match aria-live="polite" hidden></span>
               </div>
 
@@ -141,15 +141,15 @@
               </div>
             </div>
 
-            <!-- Futures only: the user chooses the point value -->
+            <!-- Futures only: the app sets the point value for listed contracts; the user types it only for an unlisted one -->
             <div class="form-grid market-fields market-fields--future">
-              <div class="field">
+              <div class="field" data-multiplier-field hidden>
                 <label class="field__label" for="multiplier">Multiplier</label>
                 <div class="input-affix">
                   <span class="input-affix__text" aria-hidden="true">$</span>
                   <input class="input input--mono" type="number" id="multiplier" name="multiplier" inputmode="decimal" step="any" min="0" placeholder="50" aria-describedby="multiplier-hint">
                 </div>
-                <span class="field__hint" id="multiplier-hint">Dollars per 1.0 point, per contract. You choose it; we suggest one from the contract.</span>
+                <span class="field__hint" id="multiplier-hint">Dollars per 1.0 point, per contract.</span>
               </div>
             </div>
           </div>
@@ -175,7 +175,7 @@
                 <span class="market-only market-only--future">Contracts</span>
                 <span class="market-only market-only--crypto">Amount</span>
               </span>
-              <span>Price</span>
+              <span><span class="market-only market-only--stock">Price</span><span class="market-only market-only--option">Premium</span><span class="market-only market-only--future">Price</span><span class="market-only market-only--crypto">Price</span></span>
               <span>Fees</span>
               <span></span>
             </div>
@@ -198,7 +198,7 @@
                   <input class="input input--mono" type="number" id="fill-0-qty" name="fills[0][quantity]" inputmode="decimal" step="any" min="0" placeholder="100">
                 </div>
                 <div class="field fill__price">
-                  <label class="field__label fill__label" for="fill-0-price">Price</label>
+                  <label class="field__label fill__label" for="fill-0-price"><span class="market-only market-only--stock">Price</span><span class="market-only market-only--option">Premium</span><span class="market-only market-only--future">Price</span><span class="market-only market-only--crypto">Price</span></label>
                   <div class="input-affix">
                     <span class="input-affix__text" aria-hidden="true">$</span>
                     <input class="input input--mono" type="number" id="fill-0-price" name="fills[0][price]" inputmode="decimal" step="any" min="0" placeholder="0.00">
@@ -233,7 +233,7 @@
                   <input class="input input--mono" type="number" id="fill-1-qty" name="fills[1][quantity]" inputmode="decimal" step="any" min="0" placeholder="100">
                 </div>
                 <div class="field fill__price">
-                  <label class="field__label fill__label" for="fill-1-price">Price</label>
+                  <label class="field__label fill__label" for="fill-1-price"><span class="market-only market-only--stock">Price</span><span class="market-only market-only--option">Premium</span><span class="market-only market-only--future">Price</span><span class="market-only market-only--crypto">Price</span></label>
                   <div class="input-affix">
                     <span class="input-affix__text" aria-hidden="true">$</span>
                     <input class="input input--mono" type="number" id="fill-1-price" name="fills[1][price]" inputmode="decimal" step="any" min="0" placeholder="0.00">
@@ -277,7 +277,7 @@
                 <input class="input input--mono" type="number" id="fill-__INDEX__-qty" name="fills[__INDEX__][quantity]" inputmode="decimal" step="any" min="0">
               </div>
               <div class="field fill__price">
-                <label class="field__label fill__label" for="fill-__INDEX__-price">Price</label>
+                <label class="field__label fill__label" for="fill-__INDEX__-price"><span class="market-only market-only--stock">Price</span><span class="market-only market-only--option">Premium</span><span class="market-only market-only--future">Price</span><span class="market-only market-only--crypto">Price</span></label>
                 <div class="input-affix">
                   <span class="input-affix__text" aria-hidden="true">$</span>
                   <input class="input input--mono" type="number" id="fill-__INDEX__-price" name="fills[__INDEX__][price]" inputmode="decimal" step="any" min="0" placeholder="0.00">
@@ -308,18 +308,20 @@
           </header>
           <div class="form-grid">
             <div class="field">
-              <label class="field__label" for="stop-price">Stop price</label>
+              <label class="field__label" for="stop-price"><span class="market-only market-only--stock">Stop price</span><span class="market-only market-only--option">Stop premium</span><span class="market-only market-only--future">Stop price</span><span class="market-only market-only--crypto">Stop price</span></label>
               <div class="input-affix">
                 <span class="input-affix__text" aria-hidden="true">$</span>
                 <input class="input input--mono" type="number" id="stop-price" name="stop_price" inputmode="decimal" step="any" placeholder="0.00">
               </div>
+              <span class="field__hint market-only market-only--option">The option premium you'd exit at to cut the loss, not the stock's price.</span>
             </div>
             <div class="field">
-              <label class="field__label" for="target-price">Target price</label>
+              <label class="field__label" for="target-price"><span class="market-only market-only--stock">Target price</span><span class="market-only market-only--option">Target premium</span><span class="market-only market-only--future">Target price</span><span class="market-only market-only--crypto">Target price</span></label>
               <div class="input-affix">
                 <span class="input-affix__text" aria-hidden="true">$</span>
                 <input class="input input--mono" type="number" id="target-price" name="target_price" inputmode="decimal" step="any" placeholder="0.00">
               </div>
+              <span class="field__hint market-only market-only--option">The option premium you'd take profit at, not the stock's price.</span>
             </div>
             <div class="field">
               <label class="field__label" for="planned-risk">Planned risk</label>
