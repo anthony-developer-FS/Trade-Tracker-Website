@@ -387,7 +387,7 @@ export function initAddTrade(deps) {
     select.addEventListener('change', function () {
       if (select.value === '__new') {
         select.value = select.dataset.previous || '';
-        showAlert('info', 'Creating setups from here is coming soon. Pick one from the list for now.');
+        showAlert('info', 'Creating setups is coming soon.');
       } else {
         select.dataset.previous = select.value;
       }
@@ -432,7 +432,7 @@ export function initAddTrade(deps) {
     chip.remove();
   }
 
-  // Chips already in the markup (the "Followed plan" example) count as tags.
+  // Chips already in the markup count as tags.
   chipInput.querySelectorAll('.chip').forEach(function (chip) {
     tags.push(chip.firstChild.textContent.trim());
   });

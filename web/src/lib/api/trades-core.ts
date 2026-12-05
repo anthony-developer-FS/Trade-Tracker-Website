@@ -57,6 +57,31 @@ export function createTradesApi(api: Api) {
       form.append('payload', JSON.stringify(payload));
       for (const file of screenshots) form.append('screenshots', file, file.name);
       return api.request<{ status: 'ok'; id: string }>('POST', '/trades', { form });
+    },
+
+    /** GET /trades: one page of the trade log, newest first (rows from the trade_log view). */
+    async listTrades(opts: { limit?: number; cursor?: string | null } = {}): Promise<TradePage> {
+      const params = new URLSearchParams({ limit: String(opts.limit ?? 50) });
+      if (opts.cursor) params.set('cursor', opts.cursor);
+      return api.request<TradePage>('GET', `/trades?${params.toString().replace(/\+/g, '%20')}`);
+    },
+
+    /** Every trade in the log, following next_cursor. Null without an API. */
+    async listAllTrades(): Promise<TradeLogRow[] | null> {
+      if (!api.connected) return null;
+      const all: TradeLogRow[] = [];
+      let cursor: string | null = null;
+      for (let guard = 0; guard < 100; guard++) {
+        const page: TradePage = await this.listTrades({ limit: 200, cursor });
+        all.push(...page.trades);
+        cursor = page.next_cursor;
+        if (!cursor) break;
+      }
+      return all;
     }
   };
 }
+
+/** One row of GET /trades (the trade_log view). Numbers may arrive as numeric strings. */
+export type TradeLogRow = Record<string, unknown> & { id: string };
+export type TradePage = { trades: TradeLogRow[]; next_cursor: string | null };

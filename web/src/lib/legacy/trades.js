@@ -1,15 +1,20 @@
 // @ts-nocheck
 /**
- * Trades page behaviour: account column, account filter, row selection and
- * "Move to account". The rows are still sample markup; real rows arrive with the
- * backend hand-off, so account assignments live in memory for this page visit.
+ * Trades page behaviour: real trades from GET /trades (or the sample rows for a brand-new
+ * user), account column, account filter, row selection and "Move to account".
+ * Sample rows show only until the user has a real trade (#lib/trade/sample-trades.ts).
  */
 import { assignTradesToAccount, listAccounts } from '#lib/api/accounts.ts';
+import { listAllTrades } from '#lib/api/trades.ts';
+import { supabase } from '#lib/supabase/client.ts';
+import { createSampleMarker, logRowView, logTotals, marketCounts, shouldShowSamples } from '#lib/trade/sample-trades.ts';
+import { formatMoney } from '#lib/trade/format.ts';
 import { movedMessage } from '#lib/trade/accounts.ts';
 import { NO_ACCOUNT_LABEL } from '#lib/trade/limits.ts';
 import { chooseAccountDialog } from '#lib/legacy/accountPicker.js';
 
-export function initTrades() {
+export function initTrades(options) {
+  var justAdded = !!(options && options.justAdded);
   var tbody = document.querySelector('[data-trade-rows]');
   if (!tbody) return;
 
@@ -144,5 +149,147 @@ export function initTrades() {
     renderFilter();
     renderAccountCells();
     updateSelection();
+  });
+
+  /* ---------------------------------------------------------------------------
+   * Real trades or samples
+   * ------------------------------------------------------------------------- */
+
+  var root = document.querySelector('.trade-log');
+  var banner = document.querySelector('[data-sample-banner]');
+  var emptyState = document.querySelector('[data-empty-state]');
+  var tableScroll = tbody.closest('.table-scroll');
+  var template = document.getElementById('trade-row-template');
+  // Add trade with ?id= opens a saved trade for editing.
+  var addLink = document.querySelector('.trade-log__actions a.btn--primary');
+  var editHref = addLink ? addLink.getAttribute('href') : '/app/add-trade';
+  var marker = null;
+  var plainMoney = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
+
+  function settle(state) {
+    if (root) root.setAttribute('data-log-state', state);
+  }
+
+  function showSamples() {
+    if (banner) banner.hidden = false;
+    settle('samples');
+  }
+
+  function setField(scope, name, text) {
+    var el = scope.querySelector('[data-field="' + name + '"]');
+    if (el) el.textContent = text;
+    return el;
+  }
+
+  function buildRow(data) {
+    var v = logRowView(data);
+    var tr = template.content.firstElementChild.cloneNode(true);
+    tr.dataset.tradeId = v.id;
+    var box = tr.querySelector('input[name="trade_ids[]"]');
+    box.value = v.id;
+    box.setAttribute('aria-label', 'Select ' + v.symbol + ' trade, ' + v.dateLabel);
+    var time = setField(tr, 'date', v.dateLabel);
+    time.setAttribute('datetime', v.date);
+    var link = setField(tr, 'symbol', v.symbol);
+    link.setAttribute('href', editHref + '?id=' + encodeURIComponent(v.id));
+    setField(tr, 'market', v.market);
+    setField(tr, 'direction', v.direction).classList.add(v.directionClass);
+    setField(tr, 'quantity', v.quantity);
+    setField(tr, 'avg_entry_price', v.entry);
+    setField(tr, 'avg_exit_price', v.exit);
+    var pnl = setField(tr, 'net_pnl', v.pnl);
+    if (v.pnlClass) pnl.classList.add(v.pnlClass);
+    setField(tr, 'r_multiple', v.r);
+    setField(tr, 'setup', v.setup);
+    var tags = tr.querySelector('[data-field="tags"]');
+    if (v.tags.length) {
+      v.tags.forEach(function (name) {
+        var badge = document.createElement('span');
+        badge.className = 'badge';
+        badge.textContent = name;
+        tags.appendChild(badge);
+        tags.appendChild(document.createTextNode(' '));
+      });
+    } else {
+      tags.innerHTML = '<span class="text-muted">\u2014</span>';
+    }
+    var status = setField(tr, 'status', v.status);
+    if (v.open) status.classList.add('badge--primary');
+    return tr;
+  }
+
+  function setTotal(name, text, klass) {
+    var dd = document.querySelector('[data-total="' + name + '"]');
+    if (!dd) return;
+    dd.textContent = text;
+    dd.className = klass || '';
+  }
+
+  function showReal(list) {
+    if (banner) banner.hidden = true;
+    tbody.innerHTML = '';
+    assignment = {};
+    list.forEach(function (data) {
+      tbody.appendChild(buildRow(data));
+      if (data.broker_account_id) assignment[data.id] = data.broker_account_id;
+    });
+
+    var t = logTotals(list);
+    setTotal('trade-count', String(t.count));
+    setTotal('net-pnl', formatMoney(t.netPnl), t.netPnl > 0 ? 'text-gain' : t.netPnl < 0 ? 'text-loss' : '');
+    setTotal('win-rate', t.winRate === null ? '\u2014' : (t.winRate * 100).toFixed(1) + '%');
+    setTotal('profit-factor', t.profitFactor === null ? '\u2014' : t.profitFactor.toFixed(2));
+    setTotal('fees', plainMoney.format(t.fees));
+
+    var counts = marketCounts(list);
+    document.querySelectorAll('[data-market-tab]').forEach(function (tab) {
+      var count = tab.querySelector('[data-market-count]');
+      if (count) count.textContent = String(counts[tab.dataset.marketTab] || 0);
+    });
+
+    var summary = document.querySelector('[data-page-summary]');
+    if (summary) summary.innerHTML = list.length ? 'Showing all <strong>' + list.length + '</strong> ' + (list.length === 1 ? 'trade' : 'trades') : '';
+    var pageList = document.querySelector('[data-page-list]');
+    if (pageList) pageList.hidden = true;
+    var size = document.querySelector('.pagination__size');
+    if (size) size.hidden = true;
+
+    if (tableScroll) tableScroll.hidden = list.length === 0;
+    if (emptyState) emptyState.hidden = list.length !== 0;
+
+    renderAccountCells();
+    applyFilter();
+    settle('real');
+  }
+
+  function localStore() {
+    try { return window.localStorage; } catch (e) { return null; }
+  }
+
+  var clearButton = document.querySelector('[data-action="clear-samples"]');
+  if (clearButton) {
+    clearButton.addEventListener('click', function () {
+      if (marker) marker.dismiss();
+      showReal([]);
+    });
+  }
+
+  var userId = supabase
+    ? supabase.auth.getSession().then(function (r) { return (r.data.session && r.data.session.user.id) || 'signed-out'; }, function () { return 'signed-out'; })
+    : Promise.resolve('signed-out');
+
+  Promise.all([userId, listAllTrades()]).then(function (results) {
+    var list = results[1];
+    marker = createSampleMarker(localStore(), results[0]);
+    // No backend configured (local design work): keep the samples.
+    if (list === null) { showSamples(); return; }
+    if (list.length || justAdded) marker.dismiss();
+    if (shouldShowSamples({ realTradeCount: list.length, dismissed: marker.dismissed() })) showSamples();
+    else showReal(list);
+  }).catch(function (error) {
+    tbody.innerHTML = '';
+    if (tableScroll) tableScroll.hidden = true;
+    settle('error');
+    say((error && error.message) || 'Could not load your trades. Refresh to try again.', true);
   });
 }
