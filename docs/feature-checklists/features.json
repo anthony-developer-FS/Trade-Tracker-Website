@@ -623,8 +623,8 @@
             {
               "name": "Edit an existing trade",
               "desc": "Open any trade, typed or imported, in this form and change it, so a mis-imported trade can be fixed without re-importing the sheet.",
-              "status": "progress",
-              "note": "Saving an edit is wired (trade_id). Loading the trade into the form waits on GET /trades/:id, which the backend is building. Imported trades will be editable too."
+              "status": "built",
+              "note": "Opens with ?id=. Loads the trade from GET /trades/:id in the browser's time zone, fills every field, keeps each fill's id so it is updated in place, and saves through POST /trades. Imported trades are editable and say where they came from. Goes live once the site is given the API address (PUBLIC_API_URL)."
             },
             {
               "name": "Unsaved-changes warning",
@@ -780,8 +780,8 @@
             {
               "name": "Overlap review after import",
               "desc": "After saving, lists imported trades that overlap a trade typed by hand (same symbol, account and time) so the user can check for double entries. Nothing is merged automatically.",
-              "status": "built",
-              "note": "From the commit answer (GET /imports/:id/review exists for later). Keep/remove buttons wait on trade delete in the backend."
+              "status": "removed",
+              "note": "Dropped by John on 2026-12-03: comparing imports with hand-typed trades would block real trades that only look alike. Duplicates are caught by the server per fill instead."
             }
           ]
         },

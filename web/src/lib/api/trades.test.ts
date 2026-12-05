@@ -29,3 +29,22 @@ describe('submitTrade', () => {
     expect(api.request).not.toHaveBeenCalled();
   });
 });
+
+describe('getTrade and deleteTrade', () => {
+  test('getTrade asks for the trade in the given time zone', async () => {
+    const { api, request } = fakeApi({ id: 't 1', fills: [] });
+    expect(await createTradesApi(api).getTrade('t 1', 'America/Phoenix')).toEqual({ id: 't 1', fills: [] });
+    expect(request).toHaveBeenCalledWith('GET', '/trades/t%201?time_zone=America%2FPhoenix');
+  });
+
+  test('deleteTrade deletes by id', async () => {
+    const { api, request } = fakeApi({ status: 'ok' });
+    await createTradesApi(api).deleteTrade('t1');
+    expect(request).toHaveBeenCalledWith('DELETE', '/trades/t1');
+  });
+
+  test('without an API URL getTrade returns null', async () => {
+    const api = { connected: false, request: vi.fn() } as unknown as Api;
+    expect(await createTradesApi(api).getTrade('t1', 'UTC')).toBeNull();
+  });
+});

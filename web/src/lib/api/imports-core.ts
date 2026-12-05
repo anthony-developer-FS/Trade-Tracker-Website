@@ -1,7 +1,6 @@
 /**
  * Broker imports (backend contract, "Imports (stage 3)"). Pure; the app's bound
- * copy is imports.ts. The flow: preview, answer the confirm issues, commit,
- * then review overlaps with manual trades.
+ * copy is imports.ts. The flow: preview, answer the confirm issues, commit.
  */
 import { ApiError, type Api } from './http.ts';
 
@@ -30,14 +29,11 @@ export type ImportPreview = {
   row_errors: { row_number: number; message: string }[];
   issues: ImportIssue[];
 };
-export type Overlap = { trade_id: string; manual_trade_id: string; symbol: string; opened_at: string; closed_at: string | null };
-export type ImportReview = { overlaps: Overlap[] };
 export type ImportSaved = {
   status: 'ok';
   id: string;
   summary: ImportSummary;
   row_errors: { row_number: number; message: string }[];
-  review: ImportReview;
   warnings: string[];
 };
 export type Decisions = Record<string, string>;
@@ -87,10 +83,6 @@ export function createImportsApi(api: Api) {
     async suggestMapping(broker: string, headers: string[]): Promise<{ mapping: Record<string, string> | null; template_name: string | null }> {
       if (!api.connected) return { mapping: null, template_name: null };
       return api.request('POST', '/imports/suggest-mapping', { json: { broker, headers } });
-    },
-
-    async getImportReview(importId: string): Promise<ImportReview> {
-      return api.request<ImportReview>('GET', `/imports/${encodeURIComponent(importId)}/review`);
     }
   };
 }
