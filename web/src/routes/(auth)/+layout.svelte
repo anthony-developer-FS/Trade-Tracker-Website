@@ -3,8 +3,8 @@
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
   
-  import { auth } from '#lib/auth/session.svelte.ts';
-  import { safeNextPath } from '#lib/auth/helpers.ts';
+  import { auth, tabStorage } from '#lib/auth/session.svelte.ts';
+  import { afterLoginPath } from '#lib/auth/helpers.ts';
 
   let { children } = $props();
 
@@ -18,7 +18,7 @@
   $effect(() => {
     // The reset-password link signs the user in so they can set a new password.
     if (auth.loaded && auth.user && !auth.signingOut && !page.route.id?.endsWith('/reset-password')) {
-      goto(withBase(safeNextPath(page.url.searchParams.get('next'))), { replaceState: true });
+      goto(withBase(afterLoginPath(page.url.searchParams.get('next'), tabStorage())), { replaceState: true });
     }
   });
 </script>
