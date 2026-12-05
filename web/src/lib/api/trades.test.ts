@@ -71,3 +71,17 @@ describe('listTrades', () => {
     expect(await createTradesApi(api).listAllTrades()).toBeNull();
   });
 });
+
+describe('sample trades state', () => {
+  test('sampleTradesDismissed reads the server flag', async () => {
+    const { api, request } = fakeApi({ dismissed: true });
+    expect(await createTradesApi(api).sampleTradesDismissed()).toBe(true);
+    expect(request).toHaveBeenCalledWith('GET', '/me/sample-trades');
+  });
+
+  test('dismissSampleTrades posts to the server', async () => {
+    const { api, request } = fakeApi({ dismissed: true });
+    await createTradesApi(api).dismissSampleTrades();
+    expect(request).toHaveBeenCalledWith('POST', '/me/sample-trades/dismiss');
+  });
+});

@@ -8,8 +8,7 @@
   // Add trade and Import send people back here with ?saved=1 or ?imported=1.
   onMount(() => {
     const params = page.url.searchParams;
-    // A save or a committed import means the user has real trades: the sample rows go for good.
-    initTrades({ justAdded: params.has('saved') || params.has('imported') });
+    initTrades();
     const message = params.has('saved')
       ? 'Trade saved.'
       : params.has('imported')

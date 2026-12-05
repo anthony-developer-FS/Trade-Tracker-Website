@@ -2,8 +2,8 @@
  * The Trade log's sample rows: when to show them, and how real rows replace them.
  *
  * Sample rows are demo markup on the Trades page. They show only while the user has no real
- * trades and has never dismissed them. Dismissal is remembered per user in browser storage and
- * is set when real trades appear, after a save or import, or with the "Clear samples" button.
+ * trades and the server says they were never dismissed. The server (profiles.sample_trades_dismissed_at)
+ * sets that on the user's first trade or the "Clear samples" button, so it holds in every browser.
  * Totals here only add up numbers the server already computed per trade.
  */
 import { formatMoney, formatPrice, formatR, type AssetClass } from './format.ts';
@@ -30,33 +30,8 @@ export type LogRow = {
   broker_account_id: string | null;
 };
 
-type Storage = { getItem(key: string): string | null; setItem(key: string, value: string): void };
-
 export function shouldShowSamples(state: { realTradeCount: number; dismissed: boolean }): boolean {
   return state.realTradeCount === 0 && !state.dismissed;
-}
-
-export function createSampleMarker(storage: Storage | null, userId: string) {
-  const key = `tradelab.samplesDismissed.${userId}`;
-  let remembered = false;
-  return {
-    dismissed(): boolean {
-      if (remembered) return true;
-      try {
-        return storage?.getItem(key) === '1';
-      } catch {
-        return false;
-      }
-    },
-    dismiss(): void {
-      remembered = true;
-      try {
-        storage?.setItem(key, '1');
-      } catch {
-        // private mode or storage full: remembered for this visit only
-      }
-    }
-  };
 }
 
 function num(value: unknown): number | null {

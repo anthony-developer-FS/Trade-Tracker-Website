@@ -5,16 +5,14 @@
  * Sample rows show only until the user has a real trade (#lib/trade/sample-trades.ts).
  */
 import { assignTradesToAccount, listAccounts } from '#lib/api/accounts.ts';
-import { listAllTrades } from '#lib/api/trades.ts';
-import { supabase } from '#lib/supabase/client.ts';
-import { createSampleMarker, logRowView, logTotals, marketCounts, shouldShowSamples } from '#lib/trade/sample-trades.ts';
+import { dismissSampleTrades, listAllTrades, sampleTradesDismissed } from '#lib/api/trades.ts';
+import { logRowView, logTotals, marketCounts, shouldShowSamples } from '#lib/trade/sample-trades.ts';
 import { formatMoney } from '#lib/trade/format.ts';
 import { movedMessage } from '#lib/trade/accounts.ts';
 import { NO_ACCOUNT_LABEL } from '#lib/trade/limits.ts';
 import { chooseAccountDialog } from '#lib/legacy/accountPicker.js';
 
-export function initTrades(options) {
-  var justAdded = !!(options && options.justAdded);
+export function initTrades() {
   var tbody = document.querySelector('[data-trade-rows]');
   if (!tbody) return;
 
@@ -163,7 +161,6 @@ export function initTrades(options) {
   // Add trade with ?id= opens a saved trade for editing.
   var addLink = document.querySelector('.trade-log__actions a.btn--primary');
   var editHref = addLink ? addLink.getAttribute('href') : '/app/add-trade';
-  var marker = null;
   var plainMoney = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
 
   function settle(state) {
@@ -262,30 +259,32 @@ export function initTrades(options) {
     settle('real');
   }
 
-  function localStore() {
-    try { return window.localStorage; } catch (e) { return null; }
-  }
-
   var clearButton = document.querySelector('[data-action="clear-samples"]');
   if (clearButton) {
     clearButton.addEventListener('click', function () {
-      if (marker) marker.dismiss();
-      showReal([]);
+      clearButton.disabled = true;
+      dismissSampleTrades().then(function () {
+        showReal([]);
+      }, function (error) {
+        clearButton.disabled = false;
+        say((error && error.message) || 'Could not clear the samples. Try again.', true);
+      });
     });
   }
 
-  var userId = supabase
-    ? supabase.auth.getSession().then(function (r) { return (r.data.session && r.data.session.user.id) || 'signed-out'; }, function () { return 'signed-out'; })
-    : Promise.resolve('signed-out');
-
-  Promise.all([userId, listAllTrades()]).then(function (results) {
-    var list = results[1];
-    marker = createSampleMarker(localStore(), results[0]);
+  // Whether the samples are gone is stored per user on the server: the first trade sets it, and so does
+  // Clear samples. It never resets, so it holds in every browser and after every trade is deleted.
+  listAllTrades().then(function (list) {
     // No backend configured (local design work): keep the samples.
     if (list === null) { showSamples(); return; }
-    if (list.length || justAdded) marker.dismiss();
-    if (shouldShowSamples({ realTradeCount: list.length, dismissed: marker.dismissed() })) showSamples();
-    else showReal(list);
+    if (list.length) { showReal(list); return; }
+    return sampleTradesDismissed().then(function (dismissed) {
+      if (shouldShowSamples({ realTradeCount: 0, dismissed: dismissed })) showSamples();
+      else showReal([]);
+    }, function () {
+      // Can't tell: never risk showing samples to someone who has cleared them.
+      showReal([]);
+    });
   }).catch(function (error) {
     tbody.innerHTML = '';
     if (tableScroll) tableScroll.hidden = true;

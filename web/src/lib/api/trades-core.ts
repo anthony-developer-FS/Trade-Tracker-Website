@@ -66,6 +66,20 @@ export function createTradesApi(api: Api) {
       return api.request<TradePage>('GET', `/trades?${params.toString().replace(/\+/g, '%20')}`);
     },
 
+    /**
+     * GET /me/sample-trades: true once the Trade log's sample rows are gone for good for this user
+     * (first real trade, or Clear samples). Stored on the server, so it holds in every browser.
+     */
+    async sampleTradesDismissed(): Promise<boolean> {
+      const data = await api.request<{ dismissed: boolean }>('GET', '/me/sample-trades');
+      return data.dismissed === true;
+    },
+
+    /** POST /me/sample-trades/dismiss: the Clear samples button. Permanent. */
+    async dismissSampleTrades(): Promise<void> {
+      await api.request('POST', '/me/sample-trades/dismiss');
+    },
+
     /** Every trade in the log, following next_cursor. Null without an API. */
     async listAllTrades(): Promise<TradeLogRow[] | null> {
       if (!api.connected) return null;

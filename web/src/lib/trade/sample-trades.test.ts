@@ -1,13 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { createSampleMarker, logRowView, logTotals, marketCounts, shouldShowSamples, type LogRow } from './sample-trades';
-
-function memoryStorage() {
-  const data = new Map<string, string>();
-  return {
-    getItem: (k: string) => data.get(k) ?? null,
-    setItem: (k: string, v: string) => void data.set(k, v)
-  };
-}
+import { logRowView, logTotals, marketCounts, shouldShowSamples, type LogRow } from './sample-trades';
 
 const row = (over: Partial<LogRow> = {}): LogRow => ({
   id: 't1', trade_date: '2026-12-02', status: 'closed', direction: 'long', asset_class: 'stock', symbol: 'AAPL',
@@ -17,37 +9,10 @@ const row = (over: Partial<LogRow> = {}): LogRow => ({
 });
 
 describe('shouldShowSamples', () => {
-  test('only with no real trades and no dismissal', () => {
+  test('only with no real trades and not dismissed on the server', () => {
     expect(shouldShowSamples({ realTradeCount: 0, dismissed: false })).toBe(true);
     expect(shouldShowSamples({ realTradeCount: 1, dismissed: false })).toBe(false);
     expect(shouldShowSamples({ realTradeCount: 0, dismissed: true })).toBe(false);
-  });
-});
-
-describe('sample marker', () => {
-  test('is per user and sticks once set', () => {
-    const storage = memoryStorage();
-    const a = createSampleMarker(storage, 'user-a');
-    const b = createSampleMarker(storage, 'user-b');
-    expect(a.dismissed()).toBe(false);
-    a.dismiss();
-    expect(a.dismissed()).toBe(true);
-    expect(b.dismissed()).toBe(false);
-    expect(storage.getItem('tradelab.samplesDismissed.user-a')).toBe('1');
-  });
-
-  test('works without storage (private mode) by remembering in memory', () => {
-    const marker = createSampleMarker(null, 'u');
-    marker.dismiss();
-    expect(marker.dismissed()).toBe(true);
-  });
-
-  test('a storage that throws counts as not dismissed', () => {
-    const broken = { getItem: () => { throw new Error('denied'); }, setItem: () => { throw new Error('denied'); } };
-    const marker = createSampleMarker(broken, 'u');
-    expect(marker.dismissed()).toBe(false);
-    marker.dismiss();
-    expect(marker.dismissed()).toBe(true);
   });
 });
 
