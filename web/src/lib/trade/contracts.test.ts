@@ -25,8 +25,20 @@ describe('futures matching', () => {
     expect(suggestFutures('')).toBeNull();
   });
 
-  test('the table has the 17 contracts the database knows', () => {
-    expect(FUTURES_SPECS).toHaveLength(17);
+  test('the table has the 84 contracts the database knows', () => {
+    expect(FUTURES_SPECS).toHaveLength(84);
+    expect(new Set(FUTURES_SPECS.map((s) => s.root)).size).toBe(84);
+  });
+
+  test('covers more than equity index: micros, metals, rates, FX, crypto, grains', () => {
+    expect(suggestFutures('MCLZ6')).toMatchObject({ multiplier: 100 });
+    expect(suggestFutures('SILH7')).toMatchObject({ multiplier: 1000 });
+    expect(suggestFutures('10YZ6')).toMatchObject({ root: '10Y', multiplier: 1000 });
+    expect(suggestFutures('M6EZ6')).toMatchObject({ root: 'M6E', multiplier: 12500 });
+    expect(suggestFutures('MBTF7')).toMatchObject({ root: 'MBT', multiplier: 0.1 });
+    expect(suggestFutures('1OZZ6')).toMatchObject({ root: '1OZ', multiplier: 1 });
+    expect(suggestFutures('ZCH7')).toMatchObject({ root: 'ZC', multiplier: 50 });
+    expect(suggestFutures('SR3H7')).toMatchObject({ root: 'SR3', multiplier: 2500 });
   });
 });
 
@@ -48,7 +60,33 @@ describe('option matching', () => {
   });
 });
 
-import { normalizeFuturesSymbol } from './contracts';
+import { futuresMultiplier, normalizeFuturesSymbol, symbolPlaceholder } from './contracts';
+
+describe('futures multiplier is set by the app', () => {
+  test('nothing typed: no multiplier, no manual field', () => {
+    expect(futuresMultiplier('  ')).toEqual({ kind: 'empty', multiplier: null });
+  });
+  test('a listed contract uses the table value and locks it', () => {
+    expect(futuresMultiplier('mesz6')).toMatchObject({ kind: 'listed', multiplier: 5, spec: { root: 'MES' } });
+  });
+  test('an unlisted contract needs the user to type the multiplier', () => {
+    expect(futuresMultiplier('QQQZZH7', '')).toEqual({ kind: 'unlisted', root: 'QQQZZ', multiplier: null });
+    expect(futuresMultiplier('QQQZZH7', '7.5')).toEqual({ kind: 'unlisted', root: 'QQQZZ', multiplier: 7.5 });
+    expect(futuresMultiplier('QQQZZH7', '-1')).toEqual({ kind: 'unlisted', root: 'QQQZZ', multiplier: null });
+  });
+  test('a typed multiplier never overrides a listed contract', () => {
+    expect(futuresMultiplier('ESZ6', '999')).toMatchObject({ kind: 'listed', multiplier: 50 });
+  });
+});
+
+describe('ticker placeholder per market', () => {
+  test('stocks and options keep AAPL, futures and crypto get their own', () => {
+    expect(symbolPlaceholder('stock')).toBe('AAPL');
+    expect(symbolPlaceholder('option')).toBe('AAPL');
+    expect(symbolPlaceholder('future')).toBe('ESZ6');
+    expect(symbolPlaceholder('crypto')).toBe('BTC');
+  });
+});
 
 describe('futures symbol clean-up', () => {
   test('strips spaces and a leading slash, and upper-cases', () => {
