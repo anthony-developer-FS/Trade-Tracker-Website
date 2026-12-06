@@ -25,6 +25,43 @@ export function safeNextPath(next: string | null | undefined): string {
   return DEFAULT_APP_PATH;
 }
 
+/**
+ * The app page a user logged out from, kept for this browser tab only, so
+ * logging back in returns them there. ?next= (set by the page guard) wins.
+ */
+const LAST_PAGE_KEY = 'tradelab-last-page';
+
+type PageStore = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> | null | undefined;
+
+export function rememberLastPage(storage: PageStore, path: string): void {
+  if (!storage || !path.startsWith('/app/') || safeNextPath(path) !== path) return;
+  try {
+    storage.setItem(LAST_PAGE_KEY, path);
+  } catch {
+    // storage full or blocked: login then opens the trade log
+  }
+}
+
+export function forgetLastPage(storage: PageStore): void {
+  try {
+    storage?.removeItem(LAST_PAGE_KEY);
+  } catch {
+    // nothing to forget
+  }
+}
+
+/** Where to go after logging in: ?next=, else the page logged out from, else the trade log. */
+export function afterLoginPath(next: string | null | undefined, storage: PageStore): string {
+  if (next) return safeNextPath(next);
+  let last: string | null = null;
+  try {
+    last = storage?.getItem(LAST_PAGE_KEY) ?? null;
+  } catch {
+    last = null;
+  }
+  return safeNextPath(last);
+}
+
 interface AuthErrorLike {
   name?: string;
   code?: string;

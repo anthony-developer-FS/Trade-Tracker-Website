@@ -48,3 +48,40 @@ describe('getTrade and deleteTrade', () => {
     expect(await createTradesApi(api).getTrade('t1', 'UTC')).toBeNull();
   });
 });
+
+describe('listTrades', () => {
+  test('asks for one page and passes the cursor', async () => {
+    const { api, request } = fakeApi({ trades: [{ id: 'a' }], next_cursor: 'c2' });
+    expect(await createTradesApi(api).listTrades({ limit: 200, cursor: 'c 1' })).toEqual({ trades: [{ id: 'a' }], next_cursor: 'c2' });
+    expect(request).toHaveBeenCalledWith('GET', '/trades?limit=200&cursor=c%201');
+  });
+
+  test('listAllTrades follows next_cursor until the end', async () => {
+    const request = vi.fn()
+      .mockResolvedValueOnce({ trades: [{ id: 'a' }], next_cursor: 'c2' })
+      .mockResolvedValueOnce({ trades: [{ id: 'b' }], next_cursor: null });
+    const api = { connected: true, request } as unknown as Api;
+    expect(await createTradesApi(api).listAllTrades()).toEqual([{ id: 'a' }, { id: 'b' }]);
+    expect(request).toHaveBeenNthCalledWith(1, 'GET', '/trades?limit=200');
+    expect(request).toHaveBeenNthCalledWith(2, 'GET', '/trades?limit=200&cursor=c2');
+  });
+
+  test('without an API URL listAllTrades returns null', async () => {
+    const api = { connected: false, request: vi.fn() } as unknown as Api;
+    expect(await createTradesApi(api).listAllTrades()).toBeNull();
+  });
+});
+
+describe('sample trades state', () => {
+  test('sampleTradesDismissed reads the server flag', async () => {
+    const { api, request } = fakeApi({ dismissed: true });
+    expect(await createTradesApi(api).sampleTradesDismissed()).toBe(true);
+    expect(request).toHaveBeenCalledWith('GET', '/me/sample-trades');
+  });
+
+  test('dismissSampleTrades posts to the server', async () => {
+    const { api, request } = fakeApi({ dismissed: true });
+    await createTradesApi(api).dismissSampleTrades();
+    expect(request).toHaveBeenCalledWith('POST', '/me/sample-trades/dismiss');
+  });
+});

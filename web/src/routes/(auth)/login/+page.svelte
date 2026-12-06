@@ -6,7 +6,8 @@
   import AuthShell from '#lib/components/AuthShell.svelte';
   import PasswordField from '#lib/components/PasswordField.svelte';
   import { supabase, configError, setRememberMe } from '#lib/supabase/client.ts';
-  import { errorMessage, isEmail, safeNextPath } from '#lib/auth/helpers.ts';
+  import { afterLoginPath, errorMessage, isEmail } from '#lib/auth/helpers.ts';
+  import { tabStorage } from '#lib/auth/session.svelte.ts';
 
   let email = $state('');
   let password = $state('');
@@ -45,8 +46,8 @@
       alertMessage = errorMessage(error);
       return;
     }
-    // Goes to ?next= (set by the page guard) or the trade log.
-    await goto(withBase(safeNextPath(page.url.searchParams.get('next'))));
+    // Goes to ?next= (set by the page guard), the page logged out from, or the trade log.
+    await goto(withBase(afterLoginPath(page.url.searchParams.get('next'), tabStorage())));
   }
 </script>
 

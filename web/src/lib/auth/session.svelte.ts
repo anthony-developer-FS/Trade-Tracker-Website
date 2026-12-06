@@ -3,6 +3,8 @@ import { goto } from '$app/navigation';
 import { resolve } from '$app/paths';
 
 import { supabase } from '#lib/supabase/client.ts';
+import { withoutBase } from '#lib/paths.ts';
+import { rememberLastPage } from './helpers.ts';
 
 /**
  * Who is signed in. Shared by the layouts and pages.
@@ -46,8 +48,19 @@ export function startAuth(): void {
   });
 }
 
+/** This tab's sessionStorage, or null where the browser blocks it. */
+export function tabStorage(): Storage | null {
+  try {
+    return typeof window === 'undefined' ? null : window.sessionStorage;
+  } catch {
+    return null;
+  }
+}
+
 export async function signOut(): Promise<void> {
   auth.signingOut = true;
+  // Logging back in from this tab returns to the page the user was on.
+  rememberLastPage(tabStorage(), withoutBase(window.location.pathname) + window.location.search);
   // Even if the request fails (offline), the local session is cleared.
   try {
     await supabase?.auth.signOut();

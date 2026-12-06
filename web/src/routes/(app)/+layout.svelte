@@ -4,7 +4,8 @@
   import { page } from '$app/state';
   import { resolve } from '$app/paths';
   
-  import { auth } from '#lib/auth/session.svelte.ts';
+  import { auth, tabStorage } from '#lib/auth/session.svelte.ts';
+  import { forgetLastPage } from '#lib/auth/helpers.ts';
   import SiteHeader from '#lib/components/SiteHeader.svelte';
 
   let { children } = $props();
@@ -15,6 +16,11 @@
       const here = withoutBase(page.url.pathname) + page.url.search;
       goto(`${resolve('/(auth)/login')}?next=${encodeURIComponent(here)}`, { replaceState: true });
     }
+  });
+
+  // Signed in and back in the app: the page remembered at log out has done its job.
+  $effect(() => {
+    if (auth.user) forgetLastPage(tabStorage());
   });
 </script>
 
