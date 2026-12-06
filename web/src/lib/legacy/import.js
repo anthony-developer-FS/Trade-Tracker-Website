@@ -16,6 +16,7 @@ import {
   openWarnings,
   unansweredConfirms
 } from '#lib/trade/import-flow.ts';
+import { readSide } from '#lib/trade/broker-side.ts';
 
 /**
  * Import page (app/import.html).
@@ -58,7 +59,7 @@ export function initImport(deps) {
     { key: 'side', label: 'Buy or sell', group: 'core', required: false, hint: 'Skip it if your quantity is negative for sells',
       names: ['side', 'action', 'buysell', 'buyorsell', 'bs', 'transactiontype', 'tradeaction', 'boughtsold', 'boughtorsold', 'sellbuy', 'tradetype', 'orderside', 'bos', 'direction'] },
     { key: 'executed_at', label: 'Date and time', group: 'core', required: false, hint: 'When the fill happened. No date? We use today’s date',
-      names: ['datetime', 'dateandtime', 'executiontime', 'exectime', 'executedat', 'timestamp', 'filltime', 'filledtime', 'executiondate', 'tradedatetime', 'tradedate', 'transactiondate', 'date'] },
+      names: ['datetime', 'dateandtime', 'executiontime', 'exectime', 'executedat', 'timestamp', 'filltime', 'filledtime', 'executiondate', 'tradedatetime', 'tradedate', 'transactiondate', 'rundate', 'date'] },
     { key: 'quantity', label: 'Quantity', group: 'core', required: true, hint: 'Shares, contracts or units',
       names: ['quantity', 'qty', 'shares', 'contracts', 'filledqty', 'filledquantity', 'tradequantity', 'quantityfilled', 'size', 'lots', 'units', 'amount', 'volume'] },
     { key: 'price', label: 'Price', group: 'core', required: true, hint: 'Price per share or contract',
@@ -86,9 +87,6 @@ export function initImport(deps) {
 
   var FIELD_BY_KEY = {};
   IMPORT_FIELDS.forEach(function (f) { FIELD_BY_KEY[f.key] = f; });
-
-  // Words that mean "this row says buy or sell", used only to warn about a cell we can't read.
-  var SIDE_WORDS = /\b(buy|bought|bot|sell|sold|sld|bto|stc|sto|btc|long|short|cover|open|close|b|s)\b|^(b|s)$/i;
 
   var FILE_KINDS = ['xlsx', 'xlsm', 'xlsb', 'xls', 'ods', 'csv', 'tsv', 'txt'];
 
@@ -726,7 +724,8 @@ export function initImport(deps) {
   }
 
   // Looks at every data row once. Each row gets a status:
-  //   ignored  blank or a stray note (fewer than two filled cells)
+  //   ignored  blank or a stray note (fewer than two filled cells), or not a trade
+  //            (a dividend, reinvestment, transfer... in the buy/sell column)
   //   error    something we can't read, so it would be left out
   //   warn     importable, but worth a look
   //   ok       fine
@@ -737,6 +736,7 @@ export function initImport(deps) {
     var symbols = {};
     var results = [];
     var counts = { ok: 0, warn: 0, error: 0, ignored: 0 };
+    var notTrades = 0;
     var reasons = {};
     var assumedCount = 0;
 
@@ -748,6 +748,14 @@ export function initImport(deps) {
       var filled = row.cells.filter(function (c) { return String(c).trim() !== ''; }).length;
       if (filled < 2) {
         counts.ignored += 1;
+        results.push({ row: row, status: 'ignored', errors: [], warnings: [] });
+        return;
+      }
+
+      // Broker histories mix trades with dividends, reinvestments and transfers: leave those out quietly.
+      if (hasSide && readSide(cell(row, 'side')) === 'not_trade') {
+        counts.ignored += 1;
+        notTrades += 1;
         results.push({ row: row, status: 'ignored', errors: [], warnings: [] });
         return;
       }
@@ -791,7 +799,8 @@ export function initImport(deps) {
       if (hasSide) {
         var side = cell(row, 'side');
         if (!side) note(errors, 'Buy or sell is empty');
-        else if (!SIDE_WORDS.test(side)) note(warnings, '“' + clip(side) + '” isn’t a buy or sell we recognize');
+        // The server refuses a side it can't read, so the row is left out here too.
+        else if (!readSide(side)) note(errors, '“' + clip(side) + '” isn’t a buy or sell we recognize');
       }
 
       var fees = cell(row, 'fees');
@@ -815,7 +824,8 @@ export function initImport(deps) {
       notes.push('There’s no buy/sell column and no negative quantities, so every row would look like a buy. Match a buy or sell column in the last step if you have one.');
     }
     if (assumedCount) notes.push(plural(assumedCount, 'row') + ' ' + (assumedCount === 1 ? 'has' : 'have') + ' no date, so ' + (assumedCount === 1 ? 'it' : 'they') + ' will be imported with today’s date.');
-    if (counts.ignored) notes.push(plural(counts.ignored, 'blank or note row') + ' skipped automatically.');
+    if (notTrades) notes.push(plural(notTrades, 'row') + ' that ' + (notTrades === 1 ? 'isn’t a trade' : 'aren’t trades') + ' (dividends, reinvestments, transfers and the like) skipped automatically.');
+    if (counts.ignored - notTrades) notes.push(plural(counts.ignored - notTrades, 'blank or note row') + ' skipped automatically.');
     if (state.dataRows.length > MAX_ROWS) notes.push('Large sheet: only the first ' + MAX_ROWS.toLocaleString() + ' rows will be read.');
 
     state.checked = {
