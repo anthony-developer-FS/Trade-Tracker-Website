@@ -27,6 +27,32 @@
   gap: var(--space-3);
 }
 
+/* While the page decides between sample and real trades, keep the numbers off screen so
+   returning users never see the sample totals flash up. */
+.trade-log[data-log-state="loading"] [data-trade-rows],
+.trade-log[data-log-state="loading"] .totals dd,
+.trade-log[data-log-state="loading"] [data-market-count],
+.trade-log[data-log-state="loading"] [data-pagination] {
+  visibility: hidden;
+}
+
+.sample-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.sample-banner[hidden] {
+  display: none;
+}
+
+.sample-banner__text {
+  flex: 1 1 320px;
+  margin: 0;
+}
+
 /* ---------------------------------------------------------------------------
    Filters
    --------------------------------------------------------------------------- */

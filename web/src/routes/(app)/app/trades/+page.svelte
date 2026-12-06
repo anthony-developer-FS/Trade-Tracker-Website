@@ -4,11 +4,13 @@
   import { onMount } from 'svelte';
   import { page } from '$app/state';
   import { initTrades } from '#lib/legacy/trades.js';
+  import { initSetupFilter } from '#lib/legacy/setupPicker.js';
 
   // Add trade and Import send people back here with ?saved=1 or ?imported=1.
   onMount(() => {
-    initTrades();
     const params = page.url.searchParams;
+    initTrades();
+    initSetupFilter(document.getElementById('filter-setup'));
     const message = params.has('saved')
       ? 'Trade saved.'
       : params.has('imported')
@@ -26,12 +28,19 @@
   <title>Trade log · TradeLab</title>
 </svelte:head>
 
-<!-- Ported from app/trades.html. The rows are sample data (placeholder links), as in the original; real data arrives with the server hand-off. -->
+<!-- Ported from app/trades.html. The markup rows are sample trades for new users; the page script swaps in the user's real trades
+     from GET /trades and drops the samples for good once the user has any (see #lib/trade/sample-trades.ts). -->
 <!-- svelte-ignore a11y_invalid_attribute, a11y_consider_explicit_label, a11y_incorrect_aria_attribute_type -->
-<div class="container container--wide trade-log">
+<div class="container container--wide trade-log" data-log-state="loading">
 
     <!-- Page messages, e.g. "Trade saved" after Add trade redirects here. -->
     <div class="alert alert--success" role="status" data-page-alert hidden></div>
+
+    <!-- Shown only while the sample trades are on screen. -->
+    <div class="alert alert--info sample-banner" data-sample-banner hidden>
+      <p class="sample-banner__text"><strong>These are sample trades.</strong> They show how your log will look and don't count toward anything. They disappear as soon as you add or import your first trade.</p>
+      <button class="btn btn--secondary btn--sm" type="button" data-action="clear-samples">Clear samples</button>
+    </div>
 
     <div class="trade-log__heading">
       <div class="page-heading">
@@ -74,8 +83,6 @@
         <label class="field__label" for="filter-list">List</label>
         <select class="select" id="filter-list" name="trade_list_id">
           <option value="">All trades</option>
-          <option value="schwab-options">Schwab options</option>
-          <option value="fidelity-stocks">Fidelity stocks</option>
         </select>
       </div>
       <div class="field">
@@ -89,10 +96,6 @@
         <label class="field__label" for="filter-setup">Setup</label>
         <select class="select" id="filter-setup" name="setup_id">
           <option value="">Any setup</option>
-          <option value="breakout">Breakout</option>
-          <option value="vwap-fade">VWAP fade</option>
-          <option value="opening-range">Opening range</option>
-          <option value="earnings-drift">Earnings drift</option>
         </select>
       </div>
       <div class="field">

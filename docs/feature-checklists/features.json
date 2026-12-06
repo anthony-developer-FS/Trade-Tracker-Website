@@ -1,8 +1,8 @@
 {
   "meta": {
     "title": "TradeLab Feature Checklists",
-    "asOf": "2026-12-03",
-    "basis": "branch claude/project-thread-0k7auw, based on develop (SvelteKit app in web/)",
+    "asOf": "2026-12-05",
+    "basis": "develop branches of Trade-Tracker-Website (web/) and tradelab-backend, plus the test environment at test.trade-lab.net",
     "statuses": [
       {
         "key": "built",
@@ -75,8 +75,9 @@
             },
             {
               "name": "Return to where you were",
-              "desc": "After login, goes to the page that sent you here (?next=). Only paths on this site are accepted, so it cannot redirect to another website.",
-              "status": "built"
+              "desc": "After login, goes to the page that sent you here (?next=), or to the app page you logged out from in this tab. Only paths on this site are accepted, so it cannot redirect to another website.",
+              "status": "in progress",
+              "note": "Live test failed on Dec 4: Add Trade, Log out, log in landed on Trades. Fix in Trade-Tracker-Website PR #28 (into develop): Log out now remembers the page for the tab. Becomes built once it reaches the test site."
             },
             {
               "name": "Forgot password link",
@@ -315,8 +316,8 @@
             {
               "name": "Market tabs with counts",
               "desc": "All markets, Stocks, Options, Futures and Crypto tabs, each with a trade count.",
-              "status": "ui",
-              "note": "Tabs and counts are static sample values; they do not filter yet."
+              "status": "built",
+              "note": "Counts come from the real trades in PR #27 (merged to develop 2026-12-05). The tabs do not filter yet."
             },
             {
               "name": "Mobile card layout",
@@ -337,7 +338,7 @@
               "name": "List, Account and Setup filters",
               "desc": "Narrow the log to one list, account or setup. The Account filter includes Main (trades with no account).",
               "status": "ui",
-              "note": "List and Setup options are sample values. The Account filter defaults to All accounts and lists \"No account\" plus the user's real accounts; it still filters sample rows until the page loads real trades (needs GET /trades)."
+              "note": "List options are sample values. The Setup filter lists your real saved setups (not wired to the sample rows yet). The Account filter works on the loaded rows."
             },
             {
               "name": "Status filter",
@@ -362,8 +363,8 @@
             {
               "name": "Totals strip",
               "desc": "Trades, Net P&L, Win rate, Profit factor and Fees for the current filters.",
-              "status": "ui",
-              "note": "Sample numbers. The database function that calculates these (get_trade_stats) is already built."
+              "status": "built",
+              "note": "With real data, the totals add up the server's per-trade numbers in PR #27 (merged to develop 2026-12-05). They do not follow the filters yet."
             },
             {
               "name": "Saved filters",
@@ -395,7 +396,8 @@
             {
               "name": "Pagination and page size",
               "desc": "Page links with \"Showing 1–25 of 144\" and 25 / 50 / 100 rows per page.",
-              "status": "ui"
+              "status": "ui",
+              "note": "With real data, all trades load and the bar reads 'Showing all N trades' (PR #27 (merged to develop 2026-12-05).). Page controls come later."
             },
             {
               "name": "Row selection and bulk bar",
@@ -412,7 +414,8 @@
             {
               "name": "Bulk delete",
               "desc": "Delete the selected trades after a confirmation.",
-              "status": "planned"
+              "status": "planned",
+              "note": "Backend DELETE /trades/:id is built; the button is not wired to it yet."
             },
             {
               "name": "Bulk add to list / tag",
@@ -422,28 +425,49 @@
             {
               "name": "Empty states",
               "desc": "A \"No trades yet\" welcome with Import / Add trade buttons, and a \"No results\" state with Clear filters.",
-              "status": "ui"
+              "status": "built",
+              "note": "'No trades yet' shows after samples are cleared, or when a user has deleted every trade (PR #27 (merged to develop 2026-12-05).)."
             },
             {
               "name": "Loading and error messages",
               "desc": "Busy state while fetching, readable message if a request fails.",
-              "status": "planned"
+              "status": "built",
+              "note": "The sample numbers stay hidden while loading, and a failed load shows a readable error (PR #27 (merged to develop 2026-12-05).)."
             },
             {
               "name": "Real trades from the database",
               "desc": "Replace the sample rows with the signed-in user's own trades, protected so nobody else can see them.",
-              "status": "planned",
-              "note": "Database, security rules and view are done; the page connection is not."
+              "status": "built",
+              "note": "Built in PR #27 (merged to develop 2026-12-05). The log loads every trade from GET /trades."
             },
             {
               "name": "Open a trade",
               "desc": "Symbol links to the trade's detail page (or edit form until the detail page exists).",
-              "status": "planned"
+              "status": "built",
+              "note": "Real rows link to the edit form (/app/add-trade?id=) in PR #27 (merged to develop 2026-12-05)."
             },
             {
               "name": "CSV export and column picker",
               "desc": "Download the log and choose which columns show.",
               "status": "later"
+            },
+            {
+              "name": "Sample trades disappear for good",
+              "desc": "New users see sample rows with a banner and a Clear samples button. A first saved or imported trade, or Clear samples, removes them for good on every browser and device.",
+              "status": "built",
+              "note": "PR 27 (front end) and PR 13 (backend) merged to develop; staging has profiles.sample_trades_dismissed_at plus a trigger. A failed or cancelled import keeps the samples."
+            },
+            {
+              "name": "Edit a saved trade from the log",
+              "desc": "Open a row to change it (the edit form already works at /app/add-trade?id=).",
+              "status": "planned",
+              "note": "Edit works from the Add trade page by address; the log rows do not link to it yet."
+            },
+            {
+              "name": "Delete a saved trade from the log",
+              "desc": "Remove one trade after a confirmation.",
+              "status": "planned",
+              "note": "Backend endpoint is built; no button yet."
             }
           ]
         }
@@ -467,8 +491,9 @@
             },
             {
               "name": "Symbol",
-              "desc": "Upper-cased ticker, with hints for futures (ESZ6) and crypto (BTC-USD).",
-              "status": "built"
+              "desc": "Upper-cased symbol. The example placeholder fits the market: AAPL for stocks and options, ESZ6 for futures, BTC for crypto. Crypto is labeled \"Asset or pair\" and takes a coin alone (BTC) or a pair (BTC-USD), with a note that every kind of trade is supported.",
+              "status": "built",
+              "note": "Placeholders, crypto wording: PR Trade-Tracker-Website#29 (Dec 5). The backend already accepted a bare BTC."
             },
             {
               "name": "Direction",
@@ -500,15 +525,15 @@
             },
             {
               "name": "Options and futures matching",
-              "desc": "Futures: the contract root (ESZ6, MESZ6) shows a suggested multiplier and name under the symbol. Options: an OCC symbol like AAPL  261218C00150000 fills type, strike and expiry, and a line such as \"AAPL 150C Dec 18, 100 shares per contract\" confirms the contract.",
+              "desc": "Futures: the contract root (ESZ6, MESZ6, /MES) shows the contract name and its fixed multiplier, e.g. \"MES: Micro E-mini S&P 500, $5 per point. Set automatically.\" Options: an OCC symbol fills type, strike and expiry, and a line such as \"AAPL 150C Dec 18, 100 shares per contract. Enter the premium per share\" confirms the contract.",
               "status": "built",
               "note": "Matching runs in the browser (lib/trade/contracts.ts, a copy of the 17 futures_specs). The server normalizes the symbol on save."
             },
             {
               "name": "Futures multiplier",
-              "desc": "Futures show a Multiplier field (dollars per 1.0 point). The user chooses it, so 1 micro or 2 contracts of any size work. A known contract only suggests a value; an unknown one starts empty. Required for futures and sent with the trade.",
+              "desc": "Set automatically from an 84-contract list (equity index and micros, VIX, energy, metals, rates, FX, CME crypto, grains, livestock, softs) and not editable. Only a contract we don't list shows a Multiplier field (dollars per 1.0 point), so new or missing contracts can still be saved.",
               "status": "built",
-              "note": "Backend open question: store the multiplier per trade (the instrument table is shared between users)."
+              "note": "Changed Dec 5 (PRs Trade-Tracker-Website#29, TradeLab-Backend#14). Backend futures_specs widened to the same 84 roots; for a listed root the server always uses its own value."
             },
             {
               "name": "Manage and delete accounts",
@@ -523,7 +548,7 @@
           "features": [
             {
               "name": "Fill rows",
-              "desc": "Each fill has side, date and time, quantity, price and fees. Starts with an entry and an exit.",
+              "desc": "Each fill has side, date and time, quantity, price and fees. For options the price column reads Premium (per share). Starts with an entry and an exit.",
               "status": "built"
             },
             {
@@ -538,14 +563,14 @@
           "features": [
             {
               "name": "Stop, target and planned risk",
-              "desc": "Optional plan for the trade. Planned risk is what R-multiples are measured against.",
+              "desc": "Optional plan for the trade. For options the fields read Stop premium and Target premium, with hints that they are the option's premium, not the stock's price. Planned risk is what R-multiples are measured against.",
               "status": "built"
             },
             {
               "name": "Setup",
-              "desc": "Choose the play you ran (Breakout, VWAP fade, ...).",
-              "status": "ui",
-              "note": "Sample setups. Creating a new setup from here is coming soon."
+              "desc": "Choose the play you ran: your saved setups, suggestions (Breakout, VWAP fade, Opening range) or a new one you type. Any choice saves as a real setup.",
+              "status": "built",
+              "note": "TRAD-11 fixed: suggestions and typed names are sent by name and the server creates the setup on first use (website PR #31, backend PR #15)."
             },
             {
               "name": "Execution rating",
@@ -562,7 +587,7 @@
               "name": "Lists",
               "desc": "Put the trade in up to 2 of the user's lists. A trade always stays in the full log.",
               "status": "ui",
-              "note": "Sample lists and a static \"2 of 2 lists used\" line."
+              "note": "The placeholder Schwab and Fidelity lists are gone; the page says \"Lists are coming soon.\""
             },
             {
               "name": "Notes",
@@ -582,8 +607,9 @@
           "features": [
             {
               "name": "Form checks",
-              "desc": "Symbol required; option strike and expiration; each fill needs date, quantity above 0 and price; stop, target and planned risk must be numbers. Problems are listed and the first bad field is focused.",
-              "status": "built"
+              "desc": "Symbol required; option strike and expiration; a multiplier above 0 for an unlisted futures contract; each fill needs date, quantity above 0 and price; stop, target and planned risk must be numbers. Problems are listed and the first bad field is focused. Each bad field gets a thick red box and a red label, the red clears as soon as the field is fixed, and every message in the list names the field by its on-screen label for the market (Ticker, Underlying, Contract, Asset or pair; Shares, Contracts, Amount; Price or Premium) and jumps to that field when clicked.",
+              "status": "built",
+              "note": "Red highlight and matching labels: Trade-Tracker-Website PR from branch claude/project-thread-exk65s (Dec 5)."
             },
             {
               "name": "Trade summary panel",
@@ -632,8 +658,8 @@
               "status": "later"
             },
             {
-              "name": "Create setup / list from the form",
-              "desc": "Add a new setup or list without leaving the page (accounts are done).",
+              "name": "Create list from the form",
+              "desc": "Add a new list without leaving the page (accounts and setups are done).",
               "status": "later"
             },
             {
@@ -681,6 +707,12 @@
               "name": "Starter sheet download",
               "desc": "A small example CSV to paste trades into.",
               "status": "built"
+            },
+            {
+              "name": "Live-site retest",
+              "desc": "John tried the Import page on the test site on 2026-12-05 and found a few issues that are still being collected.",
+              "status": "progress",
+              "note": "Issues pending from John. Retest is on the live-site test list."
             }
           ]
         },
@@ -1048,6 +1080,71 @@
         }
       ],
       "source": "No spec in the repo. Drawn from \"coming soon\" messages in Add trade, plan limits and the profiles table."
+    },
+    {
+      "id": "test-environment",
+      "name": "Test environment",
+      "route": "test.trade-lab.net",
+      "group": "Platform and release",
+      "purpose": "The live-style copy of the product where the test team checks everything before it goes to production.",
+      "source": "Production cutover plan (2026-12-04), John (2026-12-05)",
+      "sections": [
+        {
+          "title": "Environment",
+          "features": [
+            {
+              "name": "Test front end",
+              "desc": "test.trade-lab.net runs the Node build from the develop branch on Hostinger.",
+              "status": "built",
+              "note": "Search engines blocked (PUBLIC_SITE_ENV=staging)."
+            },
+            {
+              "name": "Test API",
+              "desc": "api-test.trade-lab.net runs the TradeLab backend.",
+              "status": "built",
+              "note": "Noindex enabled."
+            },
+            {
+              "name": "Staging database",
+              "desc": "A separate Supabase staging project. All migrations applied by John by hand in the SQL editor on 2026-12-05.",
+              "status": "built",
+              "note": "Applied migrations do not show in the Supabase migration list because they were pasted in, not run through the tool."
+            },
+            {
+              "name": "Front end talks to the API",
+              "desc": "John confirmed the test site gets responses from the backend.",
+              "status": "built"
+            },
+            {
+              "name": "Production untouched",
+              "desc": "No test work touches trade-lab.net or the production database.",
+              "status": "built"
+            }
+          ]
+        },
+        {
+          "title": "Release process",
+          "features": [
+            {
+              "name": "Live-site test checklist",
+              "desc": "Prioritized, clickable list of manual tests for the test team; results saved in the browser, tester name and date, resettable.",
+              "status": "built",
+              "note": "Published as a page; see the project thread."
+            },
+            {
+              "name": "Live-site test pass",
+              "desc": "Test team runs the checklist on the test site.",
+              "status": "planned"
+            },
+            {
+              "name": "Production cutover",
+              "desc": "Move trade-lab.net to the Node host after testing.",
+              "status": "planned",
+              "note": "Approved in principle, no date. See the cutover plan."
+            }
+          ]
+        }
+      ]
     }
   ]
 }

@@ -7,14 +7,18 @@
   import { getUsage } from '#lib/api/accounts.ts';
   import { initAddTrade } from '#lib/legacy/addTrade.js';
   import { initAccountPicker } from '#lib/legacy/accountPicker.js';
+  import { initSetupPicker } from '#lib/legacy/setupPicker.js';
 
   onMount(() => {
     // The account list loads first so an edited trade's account can be selected.
     const picker = initAccountPicker(document.getElementById('broker-account')).catch(() => null);
+    // Same for setups: the options are real before an edited trade's setup is selected.
+    const setups = initSetupPicker(document.getElementById('setup'));
     initAddTrade({
       submitTrade,
       getUsage,
-      loadTrade: (id: string, zone: string) => picker.then(() => getTrade(id, zone)),
+      refreshSetups: () => initSetupPicker(document.getElementById('setup')),
+      loadTrade: (id: string, zone: string) => Promise.all([picker, setups]).then(() => getTrade(id, zone)),
       onSaved: () => goto(`${resolve('/(app)/app/trades')}?saved=1`)
     });
   });
@@ -86,11 +90,11 @@
                   <span class="market-only market-only--stock">Ticker</span>
                   <span class="market-only market-only--option">Underlying</span>
                   <span class="market-only market-only--future">Contract</span>
-                  <span class="market-only market-only--crypto">Pair</span>
+                  <span class="market-only market-only--crypto">Asset or pair</span>
                 </label>
                 <input class="input input--mono" type="text" id="symbol" name="symbol" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="AAPL" required>
                 <span class="field__hint market-only market-only--future">Root and month, e.g. ESZ6 or MESZ6.</span>
-                <span class="field__hint market-only market-only--crypto">e.g. BTC-USD or ETH-USDT</span>
+                <span class="field__hint market-only market-only--crypto">Type a coin like BTC or ETH, or a pair like BTC-USD. Every kind of trade is supported: buys, sells, shorts and partial fills.</span>
                 <span class="field__hint match" data-match aria-live="polite" hidden></span>
               </div>
 
@@ -141,15 +145,15 @@
               </div>
             </div>
 
-            <!-- Futures only: the user chooses the point value -->
+            <!-- Futures only: the app sets the point value for listed contracts; the user types it only for an unlisted one -->
             <div class="form-grid market-fields market-fields--future">
-              <div class="field">
+              <div class="field" data-multiplier-field hidden>
                 <label class="field__label" for="multiplier">Multiplier</label>
                 <div class="input-affix">
                   <span class="input-affix__text" aria-hidden="true">$</span>
                   <input class="input input--mono" type="number" id="multiplier" name="multiplier" inputmode="decimal" step="any" min="0" placeholder="50" aria-describedby="multiplier-hint">
                 </div>
-                <span class="field__hint" id="multiplier-hint">Dollars per 1.0 point, per contract. You choose it; we suggest one from the contract.</span>
+                <span class="field__hint" id="multiplier-hint">Dollars per 1.0 point, per contract.</span>
               </div>
             </div>
           </div>
@@ -175,7 +179,7 @@
                 <span class="market-only market-only--future">Contracts</span>
                 <span class="market-only market-only--crypto">Amount</span>
               </span>
-              <span>Price</span>
+              <span><span class="market-only market-only--stock">Price</span><span class="market-only market-only--option">Premium</span><span class="market-only market-only--future">Price</span><span class="market-only market-only--crypto">Price</span></span>
               <span>Fees</span>
               <span></span>
             </div>
@@ -194,11 +198,11 @@
                   <input class="input" type="datetime-local" id="fill-0-time" name="fills[0][executed_at]" step="1">
                 </div>
                 <div class="field fill__qty">
-                  <label class="field__label fill__label" for="fill-0-qty">Quantity</label>
+                  <label class="field__label fill__label" for="fill-0-qty"><span class="market-only market-only--stock">Shares</span><span class="market-only market-only--option">Contracts</span><span class="market-only market-only--future">Contracts</span><span class="market-only market-only--crypto">Amount</span></label>
                   <input class="input input--mono" type="number" id="fill-0-qty" name="fills[0][quantity]" inputmode="decimal" step="any" min="0" placeholder="100">
                 </div>
                 <div class="field fill__price">
-                  <label class="field__label fill__label" for="fill-0-price">Price</label>
+                  <label class="field__label fill__label" for="fill-0-price"><span class="market-only market-only--stock">Price</span><span class="market-only market-only--option">Premium</span><span class="market-only market-only--future">Price</span><span class="market-only market-only--crypto">Price</span></label>
                   <div class="input-affix">
                     <span class="input-affix__text" aria-hidden="true">$</span>
                     <input class="input input--mono" type="number" id="fill-0-price" name="fills[0][price]" inputmode="decimal" step="any" min="0" placeholder="0.00">
@@ -229,11 +233,11 @@
                   <input class="input" type="datetime-local" id="fill-1-time" name="fills[1][executed_at]" step="1">
                 </div>
                 <div class="field fill__qty">
-                  <label class="field__label fill__label" for="fill-1-qty">Quantity</label>
+                  <label class="field__label fill__label" for="fill-1-qty"><span class="market-only market-only--stock">Shares</span><span class="market-only market-only--option">Contracts</span><span class="market-only market-only--future">Contracts</span><span class="market-only market-only--crypto">Amount</span></label>
                   <input class="input input--mono" type="number" id="fill-1-qty" name="fills[1][quantity]" inputmode="decimal" step="any" min="0" placeholder="100">
                 </div>
                 <div class="field fill__price">
-                  <label class="field__label fill__label" for="fill-1-price">Price</label>
+                  <label class="field__label fill__label" for="fill-1-price"><span class="market-only market-only--stock">Price</span><span class="market-only market-only--option">Premium</span><span class="market-only market-only--future">Price</span><span class="market-only market-only--crypto">Price</span></label>
                   <div class="input-affix">
                     <span class="input-affix__text" aria-hidden="true">$</span>
                     <input class="input input--mono" type="number" id="fill-1-price" name="fills[1][price]" inputmode="decimal" step="any" min="0" placeholder="0.00">
@@ -273,11 +277,11 @@
                 <input class="input" type="datetime-local" id="fill-__INDEX__-time" name="fills[__INDEX__][executed_at]" step="1">
               </div>
               <div class="field fill__qty">
-                <label class="field__label fill__label" for="fill-__INDEX__-qty">Quantity</label>
+                <label class="field__label fill__label" for="fill-__INDEX__-qty"><span class="market-only market-only--stock">Shares</span><span class="market-only market-only--option">Contracts</span><span class="market-only market-only--future">Contracts</span><span class="market-only market-only--crypto">Amount</span></label>
                 <input class="input input--mono" type="number" id="fill-__INDEX__-qty" name="fills[__INDEX__][quantity]" inputmode="decimal" step="any" min="0">
               </div>
               <div class="field fill__price">
-                <label class="field__label fill__label" for="fill-__INDEX__-price">Price</label>
+                <label class="field__label fill__label" for="fill-__INDEX__-price"><span class="market-only market-only--stock">Price</span><span class="market-only market-only--option">Premium</span><span class="market-only market-only--future">Price</span><span class="market-only market-only--crypto">Price</span></label>
                 <div class="input-affix">
                   <span class="input-affix__text" aria-hidden="true">$</span>
                   <input class="input input--mono" type="number" id="fill-__INDEX__-price" name="fills[__INDEX__][price]" inputmode="decimal" step="any" min="0" placeholder="0.00">
@@ -308,18 +312,20 @@
           </header>
           <div class="form-grid">
             <div class="field">
-              <label class="field__label" for="stop-price">Stop price</label>
+              <label class="field__label" for="stop-price"><span class="market-only market-only--stock">Stop price</span><span class="market-only market-only--option">Stop premium</span><span class="market-only market-only--future">Stop price</span><span class="market-only market-only--crypto">Stop price</span></label>
               <div class="input-affix">
                 <span class="input-affix__text" aria-hidden="true">$</span>
                 <input class="input input--mono" type="number" id="stop-price" name="stop_price" inputmode="decimal" step="any" placeholder="0.00">
               </div>
+              <span class="field__hint market-only market-only--option">The option premium you'd exit at to cut the loss, not the stock's price.</span>
             </div>
             <div class="field">
-              <label class="field__label" for="target-price">Target price</label>
+              <label class="field__label" for="target-price"><span class="market-only market-only--stock">Target price</span><span class="market-only market-only--option">Target premium</span><span class="market-only market-only--future">Target price</span><span class="market-only market-only--crypto">Target price</span></label>
               <div class="input-affix">
                 <span class="input-affix__text" aria-hidden="true">$</span>
                 <input class="input input--mono" type="number" id="target-price" name="target_price" inputmode="decimal" step="any" placeholder="0.00">
               </div>
+              <span class="field__hint market-only market-only--option">The option premium you'd take profit at, not the stock's price.</span>
             </div>
             <div class="field">
               <label class="field__label" for="planned-risk">Planned risk</label>
@@ -347,11 +353,9 @@
                 <label class="field__label" for="setup">Setup</label>
                 <select class="select" id="setup" name="setup_id">
                   <option value="">No setup</option>
-                  <option value="breakout">Breakout</option>
-                  <option value="vwap-fade">VWAP fade</option>
-                  <option value="opening-range">Opening range</option>
                   <option value="__new">+ New setup…</option>
                 </select>
+                <input class="input" type="text" id="setup-new" name="setup_new" maxlength="60" autocomplete="off" placeholder="Name your setup" aria-label="New setup name" hidden>
               </div>
               <fieldset class="fieldset">
                 <legend>How well did you execute?</legend>
@@ -386,21 +390,9 @@
 
             <fieldset class="fieldset">
               <legend>Lists</legend>
-              <div class="list-choices" data-list-choices>
-                <label class="choice">
-                  <input type="checkbox" name="trade_list_ids[]" value="schwab-options">
-                  <span class="color-dot" style="--dot-color: var(--color-primary)"></span>
-                  Schwab options
-                  <span class="choice__meta">61 trades</span>
-                </label>
-                <label class="choice">
-                  <input type="checkbox" name="trade_list_ids[]" value="fidelity-stocks" checked>
-                  <span class="color-dot" style="--dot-color: var(--color-gain)"></span>
-                  Fidelity stocks
-                  <span class="choice__meta">83 trades</span>
-                </label>
-              </div>
-              <p class="field__hint list-choices__hint" data-list-usage>2 of 2 lists used. The trade always stays in your full trade log.</p>
+              <!-- Filled from the user's lists once the lists API exists. Until then nothing is offered. -->
+              <div class="list-choices" data-list-choices></div>
+              <p class="field__hint list-choices__hint" data-list-usage>Lists are coming soon. Every trade is always in your full trade log.</p>
             </fieldset>
           </div>
         </section>
