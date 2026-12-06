@@ -194,7 +194,7 @@
                   <input class="input" type="datetime-local" id="fill-0-time" name="fills[0][executed_at]" step="1">
                 </div>
                 <div class="field fill__qty">
-                  <label class="field__label fill__label" for="fill-0-qty">Quantity</label>
+                  <label class="field__label fill__label" for="fill-0-qty"><span class="market-only market-only--stock">Shares</span><span class="market-only market-only--option">Contracts</span><span class="market-only market-only--future">Contracts</span><span class="market-only market-only--crypto">Amount</span></label>
                   <input class="input input--mono" type="number" id="fill-0-qty" name="fills[0][quantity]" inputmode="decimal" step="any" min="0" placeholder="100">
                 </div>
                 <div class="field fill__price">
@@ -229,7 +229,7 @@
                   <input class="input" type="datetime-local" id="fill-1-time" name="fills[1][executed_at]" step="1">
                 </div>
                 <div class="field fill__qty">
-                  <label class="field__label fill__label" for="fill-1-qty">Quantity</label>
+                  <label class="field__label fill__label" for="fill-1-qty"><span class="market-only market-only--stock">Shares</span><span class="market-only market-only--option">Contracts</span><span class="market-only market-only--future">Contracts</span><span class="market-only market-only--crypto">Amount</span></label>
                   <input class="input input--mono" type="number" id="fill-1-qty" name="fills[1][quantity]" inputmode="decimal" step="any" min="0" placeholder="100">
                 </div>
                 <div class="field fill__price">
@@ -273,7 +273,7 @@
                 <input class="input" type="datetime-local" id="fill-__INDEX__-time" name="fills[__INDEX__][executed_at]" step="1">
               </div>
               <div class="field fill__qty">
-                <label class="field__label fill__label" for="fill-__INDEX__-qty">Quantity</label>
+                <label class="field__label fill__label" for="fill-__INDEX__-qty"><span class="market-only market-only--stock">Shares</span><span class="market-only market-only--option">Contracts</span><span class="market-only market-only--future">Contracts</span><span class="market-only market-only--crypto">Amount</span></label>
                 <input class="input input--mono" type="number" id="fill-__INDEX__-qty" name="fills[__INDEX__][quantity]" inputmode="decimal" step="any" min="0">
               </div>
               <div class="field fill__price">
