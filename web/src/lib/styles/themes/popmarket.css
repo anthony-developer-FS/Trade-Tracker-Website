@@ -299,6 +299,36 @@ html:root .textarea:focus {
   box-shadow: 4px 4px 0 var(--color-primary);
 }
 
+/* Invalid fields: thick red box with a hard red shadow, and a red label. Beats the theme's own
+   border on .input (which hid the plain red border), and still reads when focused. */
+html:root { --field-error: #D91C1C; }
+html:root[data-theme="dark"] { --field-error: #FF4D4D; }
+
+html:root .input[aria-invalid="true"],
+html:root .select[aria-invalid="true"],
+html:root .textarea[aria-invalid="true"],
+html:root .input[aria-invalid="true"]:focus,
+html:root .select[aria-invalid="true"]:focus,
+html:root .textarea[aria-invalid="true"]:focus {
+  border: 3px solid var(--field-error);
+  box-shadow: 4px 4px 0 var(--field-error), 0 0 0 5px color-mix(in srgb, var(--field-error) 22%, transparent);
+}
+
+html:root .field:has([aria-invalid="true"]) > .field__label,
+html:root .field:has([aria-invalid="true"]) .fill__label { color: var(--field-error); }
+
+html:root .alert__jump {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
 html:root .data-table th {
   background: var(--pop-ink);
   color: var(--pop-lemon);

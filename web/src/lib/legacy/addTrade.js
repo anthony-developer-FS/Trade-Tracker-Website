@@ -15,6 +15,7 @@
 import { parseFillInput, summarizeTrade } from '#lib/trade/trade-math.ts';
 import { describeOption, futuresMultiplier, normalizeFuturesSymbol, parseOccSymbol, symbolPlaceholder } from '#lib/trade/contracts.ts';
 import { formatHold, formatMoney, formatPrice, formatR } from '#lib/trade/format.ts';
+import { checkTradeForm } from '#lib/trade/form-errors.ts';
 import { FREE_MAX_SCREENSHOTS_PER_TRADE, meterFull, meterText } from '#lib/trade/limits.ts';
 
 export function initAddTrade(deps) {
@@ -88,7 +89,7 @@ export function initAddTrade(deps) {
     alertBox.className = 'alert alert--' + kind;
     alertBox.setAttribute('role', kind === 'error' ? 'alert' : 'status');
     alertBox.innerHTML = '';
-    if (messages.length === 1) {
+    if (messages.length === 1 && typeof messages[0] === 'string') {
       alertBox.textContent = messages[0];
     } else {
       var intro = document.createElement('strong');
@@ -96,7 +97,17 @@ export function initAddTrade(deps) {
       var list = document.createElement('ul');
       messages.forEach(function (message) {
         var item = document.createElement('li');
-        item.textContent = message;
+        if (message && typeof message === 'object') {
+          // A problem tied to a field: the line jumps to that field.
+          var jump = document.createElement('button');
+          jump.type = 'button';
+          jump.className = 'alert__jump';
+          jump.textContent = message.message;
+          jump.addEventListener('click', function () { focusField(message.el); });
+          item.appendChild(jump);
+        } else {
+          item.textContent = message;
+        }
         list.appendChild(item);
       });
       alertBox.appendChild(intro);
@@ -118,6 +129,20 @@ export function initAddTrade(deps) {
 
   function markInvalid(el) {
     if (el) el.setAttribute('aria-invalid', 'true');
+  }
+
+  function focusField(el) {
+    if (!el) return;
+    el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    el.focus({ preventScroll: true });
+  }
+
+  // Fixing a field clears its red right away, without waiting for the next Save.
+  function revalidateField(el) {
+    if (el && el.getAttribute && el.getAttribute('aria-invalid') === 'true') {
+      var remaining = validate(buildPayload('save'), el);
+      if (!remaining.some(function (p) { return p.el === el; })) el.removeAttribute('aria-invalid');
+    }
   }
 
   /* ---------------------------------------------------------------------------
@@ -612,48 +637,32 @@ export function initAddTrade(deps) {
    * Checks before sending (form usability only, not trading rules)
    * ------------------------------------------------------------------------- */
 
-  function validate(payload) {
-    var problems = [];
-    clearInvalid();
-
-    function fail(message, el) {
-      problems.push(message);
-      markInvalid(el);
-    }
-
-    if (!payload.instrument.symbol) fail('Enter the symbol you traded.', document.getElementById('symbol'));
-
-    if (payload.instrument.asset_class === 'option') {
-      var strike = payload.instrument.strike;
-      if (strike === null || !(strike > 0)) fail('Enter the option strike, above 0.', document.getElementById('strike'));
-      if (!payload.instrument.expiration_date) fail('Enter the option expiration date.', document.getElementById('expiration'));
-    }
-
-    if (payload.instrument.asset_class === 'future') {
-      if (payload.instrument.symbol && payload.instrument.multiplier === null) fail('This contract isn\u2019t on our list. Enter its multiplier, above 0.', multiplierInput);
-    }
-
+  // Returns [{ message, el }]. Marks each bad field aria-invalid (the red box and red label come from CSS).
+  // keepMarks: re-check without clearing marks on other fields (used while the user is typing).
+  function validate(payload, keepMarks) {
+    if (!keepMarks) clearInvalid();
     var rows = fills();
-    payload.fills.forEach(function (fill, index) {
-      var n = index + 1;
-      var row = rows[index];
-      function el(key) { return row.querySelector('[name$="[' + key + ']"]'); }
-
-      if (!fill.executed_at) fail('Fill ' + n + ': enter the date and time.', el('executed_at'));
-      if (fill.quantity === null || !(fill.quantity > 0)) fail('Fill ' + n + ': quantity must be above 0.', el('quantity'));
-      if (fill.price === null || !(fill.price >= 0)) fail('Fill ' + n + ': enter a price of 0 or more.', el('price'));
-      if (Number.isNaN(fill.fees)) fail('Fill ' + n + ': fees must be a number.', el('fees'));
+    var ids = { symbol: 'symbol', strike: 'strike', expiration: 'expiration', stop: 'stop-price', target: 'target-price', planned_risk: 'planned-risk' };
+    var inst = payload.instrument;
+    var found = checkTradeForm({
+      market: inst.asset_class,
+      symbol: inst.symbol,
+      strike: inst.strike,
+      expiration: inst.expiration_date || '',
+      multiplierMissing: inst.multiplier === null,
+      fills: payload.fills,
+      plannedRisk: payload.plan.planned_risk,
+      stopPrice: payload.plan.stop_price,
+      targetPrice: payload.plan.target_price
     });
-
-    var risk = payload.plan.planned_risk;
-    if (risk !== null && !(risk > 0)) fail('Planned risk must be above 0 (or leave it empty).', document.getElementById('planned-risk'));
-    ['stop_price', 'target_price'].forEach(function (key) {
-      if (Number.isNaN(payload.plan[key])) {
-        fail((key === 'stop_price' ? 'Stop' : 'Target') + ' price must be a number.', document.getElementById(key.replace('_', '-')));
-      }
+    return found.map(function (problem) {
+      var el;
+      if (problem.fill !== undefined) el = rows[problem.fill].querySelector('[name$="[' + problem.field + ']"]');
+      else if (problem.field === 'multiplier') el = multiplierInput;
+      else el = document.getElementById(ids[problem.field]);
+      if (!keepMarks) markInvalid(el);
+      return { message: problem.message, el: el };
     });
-
-    return problems;
   }
 
   /* ---------------------------------------------------------------------------
@@ -661,6 +670,10 @@ export function initAddTrade(deps) {
    * ------------------------------------------------------------------------- */
 
   var saving = false;
+
+  ['input', 'change'].forEach(function (name) {
+    form.addEventListener(name, function (event) { revalidateField(event.target); });
+  });
 
   function setSaving(on) {
     saving = on;
@@ -711,6 +724,7 @@ export function initAddTrade(deps) {
       if (firstBad) firstBad.focus({ preventScroll: true });
       return;
     }
+    clearAlert();
 
     setSaving(true);
     deps.submitTrade(payload, screenshots.slice()).then(function (result) {
