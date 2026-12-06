@@ -76,10 +76,12 @@
  *   save_mapping_as: string | null,     // name to save this mapping under, if the user asked
  *   rows: [{
  *     row_number: number,               // 1-based row in the sheet, so errors can point back to it
- *     values: { [field]: string },      // mapped cells, as text exactly as in the sheet
+ *     values: { [field]: string },      // mapped cells, as text exactly as in the sheet. executed_at is always filled:
+ *                                       // the sheet's date, or today's 'YYYY-MM-DDTHH:mm:ss' in time_zone when the sheet has none
+ *     date_assumed?: true,              // set when the date was filled in because the sheet had none
  *     raw: { [header]: string }         // every cell of the row, kept so files can be re-processed
  *   }],
- *   summary: { rows_read: number, rows_included: number, rows_skipped: number }
+ *   summary: { rows_read: number, rows_included: number, rows_skipped: number, dates_assumed: number }
  * }
  * Second argument: the original File when settings.keep_original_file is true, otherwise null.
  *

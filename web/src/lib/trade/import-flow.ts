@@ -78,3 +78,31 @@ export function dateSamples(values: string[]): { raw: string; mdy: string; dmy: 
   }
   return out;
 }
+
+/** The wall clock in a time zone at a moment, as 'YYYY-MM-DD' and 'HH:mm:ss'. An unknown zone falls back to the browser's. */
+function wallClock(ms: number, zone: string | null): { date: string; time: string } {
+  const options: Intl.DateTimeFormatOptions = { hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' };
+  let parts: Intl.DateTimeFormatPart[];
+  try {
+    parts = new Intl.DateTimeFormat('en-US', { ...options, timeZone: zone || undefined }).formatToParts(new Date(ms));
+  } catch {
+    parts = new Intl.DateTimeFormat('en-US', options).formatToParts(new Date(ms));
+  }
+  const p: Record<string, string> = {};
+  for (const x of parts) p[x.type] = x.value;
+  return { date: `${p.year}-${p.month}-${p.day}`, time: `${p.hour}:${p.minute}:${p.second}` };
+}
+
+/**
+ * The timestamp for a row whose sheet has no date: today's date in the sheet's time
+ * zone ('YYYY-MM-DDTHH:mm:ss'). A time from the sheet is kept; otherwise the time
+ * of `ms` is used (the caller spaces rows a second apart to keep the sheet's order).
+ */
+export function assumedStamp(timeText: string, ms: number, zone: string | null): string {
+  const now = wallClock(ms, zone);
+  const m = /^(\d{1,2}):(\d{2})(?::(\d{2}))?(?:\.\d+)?\s*([ap])?\.?m?\.?$/i.exec(String(timeText || '').trim());
+  if (!m) return `${now.date}T${now.time}`;
+  let h = parseInt(m[1], 10);
+  if (m[4]) h = (h % 12) + (m[4].toLowerCase() === 'p' ? 12 : 0);
+  return `${now.date}T${String(h).padStart(2, '0')}:${m[2]}:${m[3] || '00'}`;
+}

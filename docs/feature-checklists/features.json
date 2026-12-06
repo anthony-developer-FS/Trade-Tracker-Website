@@ -726,7 +726,7 @@
             },
             {
               "name": "Automatic column matching",
-              "desc": "Guesses which column is which from its name across 14 fields (symbol, buy/sell, date and time, quantity, price, fees, market, option details, account, order ID, notes).",
+              "desc": "Guesses which column is which from its name across 14 fields (symbol, buy/sell, date and time (optional), quantity, price, fees, market, option details, account, order ID, notes).",
               "status": "built",
               "note": "Guesses from header names, then asks POST /imports/suggest-mapping for the user's saved layout or a built-in one and says which layout it used."
             },
@@ -744,6 +744,12 @@
               "name": "Click-to-match popup",
               "desc": "\"Pick from sheet\" on each field opens the first rows of the sheet; click the column that holds it. A column taken from another field frees that field.",
               "status": "built"
+            },
+            {
+              "name": "Missing dates get today's date",
+              "desc": "A date is optional. Real dates in the sheet are kept; any row with no date, a sheet with no date column, or a row with only a time (the time is kept) is imported with today's date in the sheet's time zone. Rows without a time are spaced a second apart so buy and sell order is kept. Users are told on the match step, as a warning per row in the check step, and on the receipt.",
+              "status": "built",
+              "note": "Done in the browser before sending, so the server always gets a date. Each such row is also sent with date_assumed: true and the summary has dates_assumed, so the server can flag them; saving that flag is not built yet."
             }
           ]
         },
@@ -752,7 +758,7 @@
           "features": [
             {
               "name": "Row checks",
-              "desc": "Flags empty or unreadable symbol, date, quantity and price, zero quantity, negative price, unknown buy/sell words, and odd fees, strikes or expirations. Errors block a row; warnings do not.",
+              "desc": "Flags empty or unreadable symbol, quantity and price, a date that is text but not a date, zero quantity, negative price, unknown buy/sell words, and odd fees, strikes or expirations. Errors block a row; warnings do not. A missing date is not an error (see Missing dates get today's date).",
               "status": "built"
             },
             {
