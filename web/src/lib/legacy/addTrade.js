@@ -15,6 +15,7 @@
 import { parseFillInput, summarizeTrade } from '#lib/trade/trade-math.ts';
 import { describeOption, normalizeFuturesSymbol, parseOccSymbol, suggestFutures } from '#lib/trade/contracts.ts';
 import { formatHold, formatMoney, formatPrice, formatR } from '#lib/trade/format.ts';
+import { NEW_SETUP_VALUE, resolveSetupChoice } from '#lib/trade/setups.ts';
 import { FREE_MAX_SCREENSHOTS_PER_TRADE, meterFull, meterText } from '#lib/trade/limits.ts';
 
 export function initAddTrade(deps) {
@@ -378,21 +379,20 @@ export function initAddTrade(deps) {
   }
 
   /* ---------------------------------------------------------------------------
-   * "+ Add a setup" is not available yet (accounts are handled by accountPicker.js)
+   * Setup: a saved setup, a suggestion, or "+ New setup\u2026" with a typed name.
+   * The options are filled by setupPicker.js; what is sent is decided in #lib/trade/setups.
    * ------------------------------------------------------------------------- */
 
-  [document.getElementById('setup')].forEach(function (select) {
-    if (!select) return;
-    select.dataset.previous = select.value;
-    select.addEventListener('change', function () {
-      if (select.value === '__new') {
-        select.value = select.dataset.previous || '';
-        showAlert('info', 'Creating setups from here is coming soon. Pick one from the list for now.');
-      } else {
-        select.dataset.previous = select.value;
-      }
-    });
-  });
+  var setupSelect = document.getElementById('setup');
+  var setupNew = document.getElementById('setup-new');
+
+  function syncNewSetup() {
+    if (!setupSelect || !setupNew) return;
+    var show = setupSelect.value === NEW_SETUP_VALUE;
+    setupNew.hidden = !show;
+    if (show) setupNew.focus();
+  }
+  if (setupSelect) setupSelect.addEventListener('change', syncNewSetup);
 
   /* ---------------------------------------------------------------------------
    * Tags: chips
@@ -561,6 +561,7 @@ export function initAddTrade(deps) {
     var assetClass = field('asset_class').value;
     var isOption = assetClass === 'option';
     var isFuture = assetClass === 'future';
+    var chosenSetup = resolveSetupChoice(setupSelect ? setupSelect.value : '', setupNew ? setupNew.value : '');
 
     return {
       schema_version: 1,
@@ -597,7 +598,8 @@ export function initAddTrade(deps) {
         planned_risk: numberOrNull(value('planned-risk'))
       },
       organize: {
-        setup_id: value('setup') || null,
+        setup_id: chosenSetup.setup_id,
+        setup_name: chosenSetup.setup_name,
         rating: field('rating').value ? Number(field('rating').value) : null,
         tags: tags.slice(),
         trade_list_ids: Array.prototype.map.call(
@@ -621,6 +623,10 @@ export function initAddTrade(deps) {
     function fail(message, el) {
       problems.push(message);
       markInvalid(el);
+    }
+
+    if (setupSelect && setupSelect.value === NEW_SETUP_VALUE && !payload.organize.setup_name) {
+      fail('Name your new setup, or pick one from the list.', setupNew);
     }
 
     if (!payload.instrument.symbol) fail('Enter the symbol you traded.', document.getElementById('symbol'));
@@ -678,6 +684,9 @@ export function initAddTrade(deps) {
       direction: field('direction').value
     };
     form.reset();
+    syncNewSetup();
+    // A suggestion saved with the last trade is now one of the user's own setups.
+    if (deps.refreshSetups) deps.refreshSetups().then(syncNewSetup);
     field('asset_class').value = keep.market;
     document.getElementById('broker-account').value = keep.account;
     field('direction').value = keep.direction;

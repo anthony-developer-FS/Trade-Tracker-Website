@@ -4,10 +4,12 @@
   import { onMount } from 'svelte';
   import { page } from '$app/state';
   import { initTrades } from '#lib/legacy/trades.js';
+  import { initSetupFilter } from '#lib/legacy/setupPicker.js';
 
   // Add trade and Import send people back here with ?saved=1 or ?imported=1.
   onMount(() => {
     initTrades();
+    initSetupFilter(document.getElementById('filter-setup'));
     const params = page.url.searchParams;
     const message = params.has('saved')
       ? 'Trade saved.'
@@ -89,10 +91,6 @@
         <label class="field__label" for="filter-setup">Setup</label>
         <select class="select" id="filter-setup" name="setup_id">
           <option value="">Any setup</option>
-          <option value="breakout">Breakout</option>
-          <option value="vwap-fade">VWAP fade</option>
-          <option value="opening-range">Opening range</option>
-          <option value="earnings-drift">Earnings drift</option>
         </select>
       </div>
       <div class="field">
