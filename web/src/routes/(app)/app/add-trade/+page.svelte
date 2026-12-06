@@ -7,14 +7,18 @@
   import { getUsage } from '#lib/api/accounts.ts';
   import { initAddTrade } from '#lib/legacy/addTrade.js';
   import { initAccountPicker } from '#lib/legacy/accountPicker.js';
+  import { initSetupPicker } from '#lib/legacy/setupPicker.js';
 
   onMount(() => {
     // The account list loads first so an edited trade's account can be selected.
     const picker = initAccountPicker(document.getElementById('broker-account')).catch(() => null);
+    // Same for setups: the options are real before an edited trade's setup is selected.
+    const setups = initSetupPicker(document.getElementById('setup'));
     initAddTrade({
       submitTrade,
       getUsage,
-      loadTrade: (id: string, zone: string) => picker.then(() => getTrade(id, zone)),
+      refreshSetups: () => initSetupPicker(document.getElementById('setup')),
+      loadTrade: (id: string, zone: string) => Promise.all([picker, setups]).then(() => getTrade(id, zone)),
       onSaved: () => goto(`${resolve('/(app)/app/trades')}?saved=1`)
     });
   });
@@ -349,11 +353,9 @@
                 <label class="field__label" for="setup">Setup</label>
                 <select class="select" id="setup" name="setup_id">
                   <option value="">No setup</option>
-                  <option value="breakout">Breakout</option>
-                  <option value="vwap-fade">VWAP fade</option>
-                  <option value="opening-range">Opening range</option>
                   <option value="__new">+ New setup…</option>
                 </select>
+                <input class="input" type="text" id="setup-new" name="setup_new" maxlength="60" autocomplete="off" placeholder="Name your setup" aria-label="New setup name" hidden>
               </div>
               <fieldset class="fieldset">
                 <legend>How well did you execute?</legend>

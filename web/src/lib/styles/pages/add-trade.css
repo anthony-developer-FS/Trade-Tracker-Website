@@ -380,3 +380,6 @@
   font-size: var(--text-xs);
   font-weight: var(--font-weight-semibold);
 }
+
+/* The name box that appears under Setup when "+ New setup…" is chosen. */
+#setup-new { margin-top: var(--space-2, 0.5rem); }
