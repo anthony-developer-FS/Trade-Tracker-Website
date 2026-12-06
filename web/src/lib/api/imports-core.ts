@@ -17,6 +17,8 @@ export type ImportSummary = {
   rows_read: number;
   rows_valid: number;
   rows_with_errors: number;
+  /** Rows that are not trades (dividends, reinvestments, transfers), left out. */
+  rows_skipped?: number;
   duplicates: number;
   fills: number;
   trades: number;
