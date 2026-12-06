@@ -10,6 +10,7 @@
 import {
   applyChoiceToSimilar,
   canCommit,
+  assumedStamp,
   dateSamples,
   mappingFromSuggestion,
   openWarnings,
@@ -56,7 +57,7 @@ export function initImport(deps) {
       names: ['symbol', 'ticker', 'tickersymbol', 'underlyingsymbol', 'underlying', 'instrument', 'contract', 'contractname', 'security', 'product', 'pair', 'stock', 'asset'] },
     { key: 'side', label: 'Buy or sell', group: 'core', required: false, hint: 'Skip it if your quantity is negative for sells',
       names: ['side', 'action', 'buysell', 'buyorsell', 'bs', 'transactiontype', 'tradeaction', 'boughtsold', 'boughtorsold', 'sellbuy', 'tradetype', 'orderside', 'bos', 'direction'] },
-    { key: 'executed_at', label: 'Date and time', group: 'core', required: true, hint: 'When the fill happened',
+    { key: 'executed_at', label: 'Date and time', group: 'core', required: false, hint: 'When the fill happened. No date? We use today’s date',
       names: ['datetime', 'dateandtime', 'executiontime', 'exectime', 'executedat', 'timestamp', 'filltime', 'filledtime', 'executiondate', 'tradedatetime', 'tradedate', 'transactiondate', 'date'] },
     { key: 'quantity', label: 'Quantity', group: 'core', required: true, hint: 'Shares, contracts or units',
       names: ['quantity', 'qty', 'shares', 'contracts', 'filledqty', 'filledquantity', 'tradequantity', 'quantityfilled', 'size', 'lots', 'units', 'amount', 'volume'] },
@@ -737,6 +738,7 @@ export function initImport(deps) {
     var results = [];
     var counts = { ok: 0, warn: 0, error: 0, ignored: 0 };
     var reasons = {};
+    var assumedCount = 0;
 
     function note(list, text) {
       list.push(text);
@@ -759,11 +761,18 @@ export function initImport(deps) {
 
       var when = cell(row, 'executed_at');
       var time = cell(row, 'executed_time');
-      if (!when) note(errors, 'Date is empty');
-      else if (!readsAsDate(when, settings.date_order)) {
-        if (readsAsTime(when) && state.mapping.executed_time === undefined) note(errors, 'Only a time, no date');
+      // No date is never a reason to leave a row out: the date comes from the
+      // sheet when it has one, and from today when it doesn't.
+      var assumed = false;
+      var assumedTime = '';
+      if (!when) {
+        assumed = true;
+        if (time && readsAsTime(time)) assumedTime = time;
+      } else if (!readsAsDate(when, settings.date_order)) {
+        if (readsAsTime(when)) { assumed = true; assumedTime = when; }
         else note(errors, '“' + clip(when) + '” doesn’t read as a date' + (settings.date_order !== 'auto' ? ' in the format you picked' : ''));
       }
+      if (assumed) { assumedCount += 1; note(warnings, 'No date, so today’s date will be used'); }
       if (time && !readsAsTime(time) && !readsAsDate(time, 'auto')) note(warnings, 'Time “' + clip(time) + '” is odd');
 
       var qtyText = cell(row, 'quantity');
@@ -798,13 +807,14 @@ export function initImport(deps) {
         var key = text.replace(/“[^”]*”/g, '“…”');
         reasons[key] = (reasons[key] || 0) + 1;
       });
-      results.push({ row: row, status: status, errors: errors, warnings: warnings });
+      results.push({ row: row, status: status, errors: errors, warnings: warnings, assumedDate: assumed && !errors.length, assumedTime: assumedTime });
     });
 
     var notes = [];
     if (!hasSide && counts.ok + counts.warn > 0 && !sawNegative) {
       notes.push('There’s no buy/sell column and no negative quantities, so every row would look like a buy. Match a buy or sell column in the last step if you have one.');
     }
+    if (assumedCount) notes.push(plural(assumedCount, 'row') + ' ' + (assumedCount === 1 ? 'has' : 'have') + ' no date, so ' + (assumedCount === 1 ? 'it' : 'they') + ' will be imported with today’s date.');
     if (counts.ignored) notes.push(plural(counts.ignored, 'blank or note row') + ' skipped automatically.');
     if (state.dataRows.length > MAX_ROWS) notes.push('Large sheet: only the first ' + MAX_ROWS.toLocaleString() + ' rows will be read.');
 
@@ -812,6 +822,7 @@ export function initImport(deps) {
       results: results,
       counts: counts,
       symbols: Object.keys(symbols).length,
+      assumedDates: results.filter(function (r) { return r.assumedDate && (r.status === 'ok' || r.status === 'warn'); }).length,
       reasons: reasons,
       notes: notes
     };
@@ -840,16 +851,27 @@ export function initImport(deps) {
       return r.status === 'ok' || r.status === 'warn';
     }).slice(0, MAX_ROWS);
 
+    var nowMs = Date.now();
+    var assumedIndex = 0;
     var rows = included.map(function (r) {
       var values = {};
       Object.keys(state.mapping).forEach(function (key) {
         values[key] = (r.row.cells[state.mapping[key]] || '').trim();
       });
+      if (r.assumedDate) {
+        // Today's date in the sheet's time zone. A time from the sheet is kept;
+        // otherwise the import moment, a second apart per row so buys and sells keep the sheet's order.
+        values.executed_at = assumedStamp(r.assumedTime, nowMs + assumedIndex * 1000, settings.time_zone);
+        values.executed_time = '';
+        assumedIndex += 1;
+      }
       var raw = {};
       state.headers.forEach(function (header, col) {
         raw[header] = (r.row.cells[col] || '').trim();
       });
-      return { row_number: r.row.n, values: values, raw: raw };
+      var out = { row_number: r.row.n, values: values, raw: raw };
+      if (r.assumedDate) out.date_assumed = true;
+      return out;
     });
 
     var counts = state.checked.counts;
@@ -878,7 +900,8 @@ export function initImport(deps) {
       summary: {
         rows_read: state.dataRows.length,
         rows_included: rows.length,
-        rows_skipped: state.dataRows.length - rows.length
+        rows_skipped: state.dataRows.length - rows.length,
+        dates_assumed: assumedIndex
       }
     };
   }
@@ -1311,6 +1334,9 @@ export function initImport(deps) {
     $('[data-receipt="account"]').textContent = accountSelect.options[accountSelect.selectedIndex].text;
     $('[data-receipt="timezone"]').textContent = settings.time_zone || 'Your time zone';
     $('[data-receipt="columns"]').textContent = Object.keys(state.mapping).length + ' of ' + state.headers.length;
+    var assumedRow = $('[data-receipt-row="assumed"]');
+    assumedRow.hidden = !state.checked.assumedDates;
+    $('[data-receipt="assumed"]').textContent = plural(state.checked.assumedDates, 'row') + ' will use today’s date';
     $('[data-receipt-row="skipped"]').hidden = !counts.error;
     $('[data-receipt="skipped"]').textContent = plural(counts.error, 'row') + ' that need a look';
 

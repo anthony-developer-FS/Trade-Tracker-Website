@@ -191,6 +191,7 @@
           <h2 class="import-panel__title" id="step2-title" tabindex="-1">Match your columns</h2>
           <p class="import-panel__lead">We guessed what each column is from its name. Fix anything that looks off, or click “Pick from sheet” to point at the column.</p>
           <p class="field__hint" data-suggestion-note role="status" hidden></p>
+          <p class="field__hint" data-date-note role="status">Dates are optional. Any row with no date is imported with today’s date, and a sheet with no date column gets today’s date on every row.</p>
         </div>
         <div class="header-row">
           <label class="field__label" for="import-header-row">Headers are on row</label>
@@ -271,6 +272,7 @@
             <div><dt>Account</dt><dd data-receipt="account"></dd></div>
             <div><dt>Times in</dt><dd data-receipt="timezone"></dd></div>
             <div><dt>Matched columns</dt><dd data-receipt="columns"></dd></div>
+            <div data-receipt-row="assumed" hidden><dt>No date</dt><dd data-receipt="assumed"></dd></div>
             <div data-receipt-row="skipped"><dt>Left out</dt><dd data-receipt="skipped"></dd></div>
           </dl>
         </div>

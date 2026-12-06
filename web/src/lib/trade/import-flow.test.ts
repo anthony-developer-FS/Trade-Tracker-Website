@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import {
   applyChoiceToSimilar,
+  assumedStamp,
   canCommit,
   dateSamples,
   mappingFromSuggestion,
@@ -95,5 +96,27 @@ describe('dateSamples', () => {
   });
   test('handles two-digit years and dots and dashes', () => {
     expect(dateSamples(['03-04-26 09:30'])[0]).toMatchObject({ mdy: 'Mar 4, 2026', dmy: 'Apr 3, 2026' });
+  });
+});
+
+describe('assumedStamp', () => {
+  const noon = Date.UTC(2026, 11, 6, 17, 30, 5); // 10:30:05 in Phoenix, 12:30:05 in Chicago
+  test('uses today in the sheet time zone with the import time when the sheet has no time', () => {
+    expect(assumedStamp('', noon, 'America/Phoenix')).toBe('2026-12-06T10:30:05');
+  });
+  test('keeps a time from the sheet and puts it on today', () => {
+    expect(assumedStamp('9:31', noon, 'America/Phoenix')).toBe('2026-12-06T09:31:00');
+    expect(assumedStamp('2:05:09 PM', noon, 'America/Phoenix')).toBe('2026-12-06T14:05:09');
+    expect(assumedStamp('12:00 AM', noon, 'America/Phoenix')).toBe('2026-12-06T00:00:00');
+  });
+  test('uses the date where the sheet time zone is, not the UTC date', () => {
+    const lateUtc = Date.UTC(2026, 11, 7, 3, 0, 0); // still Dec 6 in Phoenix
+    expect(assumedStamp('', lateUtc, 'America/Phoenix')).toBe('2026-12-06T20:00:00');
+  });
+  test('rows a second apart stay in order', () => {
+    expect(assumedStamp('', noon + 1000, 'America/Phoenix')).toBe('2026-12-06T10:30:06');
+  });
+  test('falls back to the browser zone for an unknown zone', () => {
+    expect(assumedStamp('', noon, 'Not/AZone')).toMatch(/^2026-12-0[67]T\d\d:\d\d:\d\d$/);
   });
 });
