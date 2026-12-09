@@ -136,11 +136,19 @@
       <div class="bulk-bar" data-bulk-bar hidden>
         <span class="bulk-bar__count"><strong data-selected-count>2</strong> selected</span>
         <div class="bulk-bar__actions">
+          <button class="btn btn--primary btn--sm" type="button" data-action="pair-trades" hidden>Pair trades</button>
+          <button class="btn btn--secondary btn--sm" type="button" data-action="unpair-trade" hidden>Unpair</button>
           <button class="btn btn--secondary btn--sm" type="button" data-action="move-to-account">Move to account…</button>
           <button class="btn btn--secondary btn--sm" type="button" data-action="add-to-list">Add to list</button>
           <button class="btn btn--secondary btn--sm" type="button" data-action="add-tag">Add tag</button>
           <button class="btn btn--danger btn--sm" type="button" data-action="delete-trades">Delete</button>
         </div>
+      </div>
+
+      <!-- Shown when some trades were imported without a quantity or price. -->
+      <div class="needs-bar" data-needs-bar hidden>
+        <p class="needs-bar__text"><strong data-needs-count>0</strong> <span data-needs-label>trades need details.</span> They are left out of your P&amp;L and win rate until you add a quantity and price, or pair them with other trades.</p>
+        <button class="btn btn--secondary btn--sm" type="button" data-action="toggle-needs" aria-pressed="false">Show only these</button>
       </div>
 
       <div class="table-scroll">
@@ -405,7 +413,7 @@
         <td data-label="Account" data-field="account"><span class="text-muted">No account</span></td>
                 <td data-label="Setup" data-field="setup"></td>
         <td data-label="Tags" data-field="tags"></td>
-        <td data-label="Status"><span class="badge" data-field="status"></span><!-- add badge--primary when open --></td>
+        <td data-label="Status"><span class="badge" data-field="status"></span><!-- add badge--primary when open --> <span class="badge badge--warning" data-field="flag" hidden></span></td>
       </tr>
     </template>
   </div>

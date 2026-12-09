@@ -54,7 +54,7 @@ describe('logRowView', () => {
       id: 't1', date: '2026-12-02', dateLabel: 'Dec 2', symbol: 'AAPL', market: 'Stocks',
       direction: 'Long', directionClass: 'side--long', quantity: '100', entry: '$225.00', exit: '$266.00',
       pnl: '+$4,100.00', pnlClass: 'text-gain', r: '41.00R', setup: '—', tags: ['Followed plan'],
-      status: 'Closed', open: false
+      status: 'Closed', open: false, incomplete: false, missingLabel: 'Needs details', paired: false
     });
   });
 
@@ -67,5 +67,34 @@ describe('logRowView', () => {
     expect(view.directionClass).toBe('side--short');
     expect(view.status).toBe('Open');
     expect(view.open).toBe(true);
+  });
+});
+
+describe('rows that need details', () => {
+  const base = {
+    id: 'x', trade_date: '2026-11-02', status: 'open', direction: 'long', asset_class: 'stock', symbol: 'TSLA', underlying_symbol: null,
+    option_type: null, strike: null, expiration_date: null, quantity: null, avg_entry_price: 250, avg_exit_price: null, net_pnl: null,
+    fees: null, r_multiple: null, setup_name: null, tag_names: [], broker_account_id: null
+  };
+
+  test('are flagged with what is missing', () => {
+    const v = logRowView({ ...base, incomplete: true, missing: ['quantity'] });
+    expect(v.incomplete).toBe(true);
+    expect(v.missingLabel).toBe('Needs quantity');
+    expect(logRowView({ ...base, incomplete: true, missing: ['price', 'quantity'] }).missingLabel).toBe('Needs quantity and price');
+    expect(logRowView({ ...base, incomplete: true, missing: [] }).missingLabel).toBe('Needs details');
+  });
+
+  test('ordinary and paired rows', () => {
+    expect(logRowView(base).incomplete).toBe(false);
+    expect(logRowView({ ...base, paired: true }).paired).toBe(true);
+  });
+
+  test('count in the trade total but not in P&L or win rate', () => {
+    const closed = { ...base, id: 'c', status: 'closed', net_pnl: 100, quantity: 10 };
+    const t = logTotals([closed, { ...base, incomplete: true, missing: ['quantity'] }]);
+    expect(t.count).toBe(2);
+    expect(t.netPnl).toBe(100);
+    expect(t.winRate).toBe(1);
   });
 });
