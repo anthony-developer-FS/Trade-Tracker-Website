@@ -273,6 +273,7 @@
             <div><dt>Times in</dt><dd data-receipt="timezone"></dd></div>
             <div><dt>Matched columns</dt><dd data-receipt="columns"></dd></div>
             <div data-receipt-row="assumed" hidden><dt>No date</dt><dd data-receipt="assumed"></dd></div>
+            <div data-receipt-row="incomplete" hidden><dt>Needs details</dt><dd data-receipt="incomplete"></dd></div>
             <div data-receipt-row="skipped"><dt>Left out</dt><dd data-receipt="skipped"></dd></div>
           </dl>
         </div>
@@ -282,6 +283,11 @@
             <label class="choice choice--block" data-skip-field hidden>
               <input type="checkbox" id="import-skip-problems" data-option="skip_problems">
               <span><strong>Leave out the <span data-skip-count>0</span> rows that need a look</strong><br><span class="field__hint">They won't be imported. Go back to fix them, or tick this to import the rest.</span></span>
+            </label>
+
+            <label class="choice choice--block" data-incomplete-field hidden>
+              <input type="checkbox" id="import-incomplete" data-option="include_incomplete">
+              <span><strong>Import the <span data-incomplete-count>0</span> trades with no quantity or price anyway</strong><br><span class="field__hint">We couldn't find those details in your sheet. We'll import everything else we found about these trades and flag them on your Trade log, so you can add what's missing or pair them with other trades. They stay out of your stats until then.</span></span>
             </label>
 
             <label class="choice choice--block">

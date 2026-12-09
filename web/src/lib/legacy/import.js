@@ -17,6 +17,7 @@ import {
   unansweredConfirms
 } from '#lib/trade/import-flow.ts';
 import { readSide } from '#lib/trade/broker-side.ts';
+import { missingDetails } from '#lib/trade/incomplete-import.ts';
 import { isHashes, recognizeBroker, schwabJsonToMatrix } from '#lib/trade/broker-formats.ts';
 
 /**
@@ -780,7 +781,7 @@ export function initImport(deps) {
     var sawNegative = false;
     var symbols = {};
     var results = [];
-    var counts = { ok: 0, warn: 0, error: 0, ignored: 0 };
+    var counts = { ok: 0, warn: 0, error: 0, ignored: 0, incomplete: 0 };
     var notTrades = 0;
     var reasons = {};
     var assumedCount = 0;
@@ -830,14 +831,15 @@ export function initImport(deps) {
 
       var qtyText = cell(row, 'quantity');
       var qty = toNumber(qtyText);
-      if (!qtyText) note(errors, hashed(row, 'quantity') ? 'Quantity shows #### (the column was too narrow when the file was saved)' : 'Quantity is empty');
+      var emptyReason = {};
+      if (!qtyText) emptyReason.quantity = hashed(row, 'quantity') ? 'Quantity shows #### (the column was too narrow when the file was saved)' : 'Quantity is empty';
       else if (Number.isNaN(qty)) note(errors, 'Quantity “' + clip(qtyText) + '” isn’t a number');
       else if (qty === 0) note(errors, 'Quantity is 0');
       else if (qty < 0) sawNegative = true;
 
       var priceText = cell(row, 'price');
       var price = toNumber(priceText);
-      if (!priceText) note(errors, hashed(row, 'price') ? 'Price shows #### (the column was too narrow when the file was saved)' : 'Price is empty');
+      if (!priceText) emptyReason.price = hashed(row, 'price') ? 'Price shows #### (the column was too narrow when the file was saved)' : 'Price is empty';
       else if (Number.isNaN(price)) note(errors, 'Price “' + clip(priceText) + '” isn’t a number');
       else if (price < 0) note(errors, 'Price is negative');
 
@@ -855,19 +857,32 @@ export function initImport(deps) {
       var expiry = cell(row, 'expiration_date');
       if (expiry && !readsAsDate(expiry, settings.date_order)) note(warnings, 'Expiration “' + clip(expiry) + '” doesn’t read as a date');
 
-      var status = errors.length ? 'error' : (warnings.length ? 'warn' : 'ok');
+      // No quantity or price is not a dead end: the user can import the trade anyway and fill it in later.
+      var details = missingDetails({ quantity: qtyText, price: priceText, side: hasSide ? cell(row, 'side') : '' });
+      var missingNow = details.missing.filter(function (part) { return emptyReason[part]; });
+      var missingTexts = missingNow.map(function (part) { return emptyReason[part]; });
+      var incomplete = !errors.length && missingNow.length && !details.problem;
+      if (!incomplete) {
+        missingTexts.forEach(function (text) { note(errors, text); });
+        if (details.problem && !errors.length) note(errors, details.problem);
+      } else {
+        missingTexts.forEach(function (text) { note(warnings, text); });
+      }
+
+      var status = errors.length ? 'error' : (incomplete ? 'incomplete' : (warnings.length ? 'warn' : 'ok'));
       counts[status] += 1;
       errors.concat(warnings).forEach(function (text) {
         var key = text.replace(/“[^”]*”/g, '“…”');
         reasons[key] = (reasons[key] || 0) + 1;
       });
-      results.push({ row: row, status: status, errors: errors, warnings: warnings, assumedDate: assumed && !errors.length, assumedTime: assumedTime });
+      results.push({ row: row, status: status, errors: errors, warnings: warnings, assumedDate: assumed && !errors.length, assumedTime: assumedTime, missing: incomplete ? missingNow : [] });
     });
 
     var notes = [];
     if (!hasSide && counts.ok + counts.warn > 0 && !sawNegative) {
       notes.push('There’s no buy/sell column and no negative quantities, so every row would look like a buy. Match a buy or sell column in the last step if you have one.');
     }
+    if (counts.incomplete) notes.push(plural(counts.incomplete, 'trade') + ' ' + (counts.incomplete === 1 ? 'has' : 'have') + ' no quantity or price in the sheet. You can import ' + (counts.incomplete === 1 ? 'it' : 'them') + ' anyway on the last step and fill in the details later.');
     if (assumedCount) notes.push(plural(assumedCount, 'row') + ' ' + (assumedCount === 1 ? 'has' : 'have') + ' no date, so ' + (assumedCount === 1 ? 'it' : 'they') + ' will be imported with today’s date.');
     if (notTrades) notes.push(plural(notTrades, 'row') + ' that ' + (notTrades === 1 ? 'isn’t a trade' : 'aren’t trades') + ' (dividends, reinvestments, transfers and the like) skipped automatically.');
     if (counts.ignored - notTrades) notes.push(plural(counts.ignored - notTrades, 'blank or note row') + ' skipped automatically.');
@@ -906,8 +921,9 @@ export function initImport(deps) {
     });
 
     // Rows that need a look are always left out; send() makes the user agree to that first.
+    var withIncomplete = includeIncomplete();
     var included = state.checked.results.filter(function (r) {
-      return r.status === 'ok' || r.status === 'warn';
+      return r.status === 'ok' || r.status === 'warn' || (withIncomplete && r.status === 'incomplete');
     }).slice(0, MAX_ROWS);
 
     var nowMs = Date.now();
@@ -929,6 +945,7 @@ export function initImport(deps) {
         raw[header] = (r.row.cells[col] || '').trim();
       });
       var out = { row_number: r.row.n, values: values, raw: raw };
+      if (r.status === 'incomplete') { out.incomplete = true; out.missing = r.missing.slice(); }
       if (r.assumedDate) out.date_assumed = true;
       return out;
     });
@@ -973,7 +990,7 @@ export function initImport(deps) {
       skipBox.focus();
       return;
     }
-    if (!(counts.ok + counts.warn)) return;
+    if (!importableCount()) return;
 
     flow.payload = buildPayload();
     flow.originalFile = flow.payload.settings.keep_original_file ? state.file : null;
@@ -992,6 +1009,17 @@ export function initImport(deps) {
       if (!p.issues.length && !p.row_errors.length && p.trade_limit.ok) return commit();
       renderIssues();
     }).catch(failed).then(function () { setBusy(false); });
+  }
+
+  // Importing rows that have no quantity or price is the user's choice on the last step.
+  function includeIncomplete() {
+    var box = $('#import-incomplete');
+    return !!(box && box.checked && state.checked && state.checked.counts.incomplete);
+  }
+
+  function importableCount() {
+    var counts = state.checked.counts;
+    return counts.ok + counts.warn + (includeIncomplete() ? counts.incomplete : 0);
   }
 
   function setBusy(on) {
@@ -1289,7 +1317,7 @@ export function initImport(deps) {
       el.next.disabled = !!note;
     } else if (state.step === 3) {
       var counts = state.checked ? state.checked.counts : null;
-      var importable = counts ? counts.ok + counts.warn : 0;
+      var importable = counts ? counts.ok + counts.warn + counts.incomplete : 0;
       el.next.disabled = !importable;
       note = counts && !importable ? 'No rows can be imported yet. Go back and check your columns.' : '';
     }
@@ -1306,7 +1334,7 @@ export function initImport(deps) {
   function buildReviewScreen() {
     checkRows();
     var checked = state.checked;
-    $('[data-tile="read"]').textContent = (checked.counts.ok + checked.counts.warn + checked.counts.error).toLocaleString();
+    $('[data-tile="read"]').textContent = (checked.counts.ok + checked.counts.warn + checked.counts.error + checked.counts.incomplete).toLocaleString();
     $('[data-tile="ready"]').textContent = (checked.counts.ok + checked.counts.warn).toLocaleString();
     $('[data-tile="errors"]').textContent = checked.counts.error.toLocaleString();
     $('[data-tile="symbols"]').textContent = checked.symbols.toLocaleString();
@@ -1345,7 +1373,7 @@ export function initImport(deps) {
   function renderReviewRows() {
     var results = state.checked.results.filter(function (r) {
       if (r.status === 'ignored') return false;
-      return state.filter === 'all' || r.status === 'error' || r.status === 'warn';
+      return state.filter === 'all' || r.status === 'error' || r.status === 'warn' || r.status === 'incomplete';
     });
     el.reviewBody.innerHTML = '';
     var keys = reviewColumns();
@@ -1361,7 +1389,7 @@ export function initImport(deps) {
       if (r.status === 'ok') {
         status.appendChild(make('span', 'badge badge--gain', 'Ready'));
       } else {
-        status.appendChild(make('span', 'badge ' + (r.status === 'error' ? 'badge--loss' : 'badge--warning'), r.status === 'error' ? 'Skip' : 'Check'));
+        status.appendChild(make('span', 'badge ' + (r.status === 'error' ? 'badge--loss' : 'badge--warning'), r.status === 'error' ? 'Skip' : (r.status === 'incomplete' ? 'Missing' : 'Check')));
         status.appendChild(make('span', 'review__why', r.errors.concat(r.warnings).join('. ')));
       }
       tr.appendChild(status);
@@ -1382,8 +1410,12 @@ export function initImport(deps) {
 
   function buildConfirmScreen() {
     var counts = state.checked.counts;
-    var importable = counts.ok + counts.warn;
     var settings = currentSettings();
+    var incompleteField = $('[data-incomplete-field]');
+    incompleteField.hidden = !counts.incomplete;
+    $('[data-incomplete-count]').textContent = counts.incomplete.toLocaleString();
+    $('#import-incomplete').checked = false;
+    var importable = importableCount();
     var accountSelect = $('#import-account');
 
     $('[data-receipt="rows"]').textContent = importable.toLocaleString();
@@ -1396,8 +1428,7 @@ export function initImport(deps) {
     var assumedRow = $('[data-receipt-row="assumed"]');
     assumedRow.hidden = !state.checked.assumedDates;
     $('[data-receipt="assumed"]').textContent = plural(state.checked.assumedDates, 'row') + ' will use today’s date';
-    $('[data-receipt-row="skipped"]').hidden = !counts.error;
-    $('[data-receipt="skipped"]').textContent = plural(counts.error, 'row') + ' that need a look';
+    refreshReceiptCounts();
 
     var skipField = $('[data-skip-field]');
     skipField.hidden = !counts.error;
@@ -1408,6 +1439,20 @@ export function initImport(deps) {
     flow.preview = null;
     $('[data-action="send"]').hidden = false;
     $('[data-action="send"]').disabled = false;
+  }
+
+  // The numbers on the last step that change when the user ticks "import the incomplete ones too".
+  function refreshReceiptCounts() {
+    var counts = state.checked.counts;
+    var importable = importableCount();
+    var left = counts.error + (includeIncomplete() ? 0 : counts.incomplete);
+    $('[data-receipt="rows"]').textContent = importable.toLocaleString();
+    $('[data-send-count]').textContent = importable.toLocaleString();
+    $('[data-receipt-row="skipped"]').hidden = !left;
+    $('[data-receipt="skipped"]').textContent = plural(counts.error, 'row') + ' that need a look' + (!includeIncomplete() && counts.incomplete ? ', ' + plural(counts.incomplete, 'trade') + ' with no quantity or price' : '');
+    var inc = $('[data-receipt-row="incomplete"]');
+    inc.hidden = !includeIncomplete();
+    $('[data-receipt="incomplete"]').textContent = plural(counts.incomplete, 'trade') + ' will be flagged to fill in later';
   }
 
   /* Wiring ------------------------------------------------------------------ */
@@ -1432,6 +1477,10 @@ export function initImport(deps) {
     if (files.length > 1) showAlert('info', 'One file at a time. We used “' + files[0].name + '”.');
     readFile(files[0]);
   }
+
+  $('#import-incomplete').addEventListener('change', function () {
+    if (state.checked) refreshReceiptCounts();
+  });
 
   el.fileInput.addEventListener('change', function () {
     var files = el.fileInput.files;

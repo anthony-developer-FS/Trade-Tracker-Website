@@ -323,6 +323,18 @@
               "name": "Mobile card layout",
               "desc": "Under 760px the table turns into stacked cards.",
               "status": "built"
+            },
+            {
+              "name": "Needs details filter and flag",
+              "desc": "Trades imported without a quantity or price show a small yellow flag and can be filtered with \"Needs details\". The page shows how many there are.",
+              "status": "progress",
+              "note": "Backend built (GET /trades?incomplete=true, incomplete_count), waiting on merge. Incomplete trades are left out of all stats."
+            },
+            {
+              "name": "Pair trades",
+              "desc": "Select two or more open trades of the same instrument and account and choose \"Pair trade\". A preview shows total bought and sold, what stays open and the P&L; confirming replaces them with one closed trade. A paired trade can be unpaired.",
+              "status": "progress",
+              "note": "Backend built (POST /trades/pair with preview and commit, POST /trades/:id/unpair), waiting on merge."
             }
           ]
         },
@@ -707,9 +719,9 @@
             },
             {
               "name": "Import incomplete trades and pair them",
-              "desc": "Trades with no quantity or price can be imported anyway after a clear warning, carry a yellow/red flag on the Trades page, can be edited, and can be selected together and paired (for example two buys and a sell) into one closed trade with P&L.",
-              "status": "planned",
-              "note": "Being defined with John (2026-12-09). Needs a server change: trades with no quantity or price, a flag, and a pair action."
+              "desc": "Rows with no quantity or price are listed on the check step with a plain message and can be imported anyway. They are saved as open trades that need details (counted in rows_incomplete) and keep their other details, including an assumed date (date_assumed). They show a flag on the Trades page, can be edited, and can be paired into closed trades.",
+              "status": "progress",
+              "note": "Design agreed with John 2026-12-09. Backend built (TradeLab-Backend PR 17) and waiting on merge. Front end in progress."
             },
             {
               "name": "Several-sheet workbooks",
