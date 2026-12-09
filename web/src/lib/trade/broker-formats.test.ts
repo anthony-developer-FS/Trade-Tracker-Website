@@ -152,4 +152,51 @@ describe('recognizeBroker', () => {
       expect(fbRows.find((r) => r.Symbol === 'SPY')).toMatchObject({ 'Option type': 'call', Strike: '560', Expiration: '2024-10-18', Action: 'Buy' });
     });
   });
+
+  describe('Robinhood', () => {
+    const rec = recognizeBroker(csv('robinhood.csv'))!;
+    const rows = table(rec.matrix);
+
+    test('is recognized; keeps trades, drops transfers, interest, card payments and the footer', () => {
+      expect(rec.broker).toBe('robinhood');
+      expect(rows.map((r) => r.Action)).toEqual(['Sell to Open', 'Buy to Close', 'Buy', 'Sell', 'Buy to Close', 'Sell to Open']);
+      expect(rec.skipped).toBe(4);
+    });
+
+    test('options come from the description, the ticker from Instrument', () => {
+      expect(rows[0]).toMatchObject({ Date: '2026-12-01', Symbol: 'SOFI', 'Asset class': 'option', 'Option type': 'put', Strike: '12.50', Expiration: '2026-12-31', Quantity: '1', Price: '0.26' });
+    });
+
+    test('fees are what is left between quantity x price and the amount', () => {
+      expect(rows[0]!.Fees).toBe('0.03');
+      expect(rows[1]!.Fees).toBe('0.02');
+      expect(rows[2]!.Fees).toBe('');
+    });
+
+    test('stocks are plain buys and sells with the ticker', () => {
+      expect(rows[2]).toMatchObject({ Symbol: 'TSLA', 'Asset class': 'stock', Quantity: '35', Price: '250.10' });
+    });
+
+    test('a short option that expired is closed at 0', () => {
+      expect(rows[4]).toMatchObject({ Symbol: 'AAL', Action: 'Buy to Close', Price: '0', Date: '2026-11-20' });
+    });
+  });
+
+  describe('cells that show only #### (a column too narrow when the file was saved)', () => {
+    test('a #### date keeps the row, with the date left empty for the page to fill in', () => {
+      const m = csv('schwab.csv');
+      m[1]![0] = '########';
+      const rows = table(recognizeBroker(m)!.matrix);
+      expect(rows[0]).toMatchObject({ Date: '', Symbol: 'ABCD', Quantity: '80' });
+    });
+
+    test('a #### quantity or price comes out empty, not as text', () => {
+      const m = csv('fidelity.csv');
+      const head = m.findIndex((r) => r[0] === 'Run Date');
+      m[head + 3]![6] = '#####';
+      m[head + 3]![5] = '###';
+      const rows = table(recognizeBroker(m)!.matrix);
+      expect(rows[0]).toMatchObject({ Symbol: 'PLBY', Quantity: '', Price: '' });
+    });
+  });
 });
