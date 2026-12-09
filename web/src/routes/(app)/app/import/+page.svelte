@@ -89,7 +89,7 @@
       <div class="import-grid">
         <div class="stack stack--md">
           <div class="drop" data-dropzone>
-            <input class="drop__input" type="file" id="import-file" data-file-input accept=".xlsx,.xlsm,.xlsb,.xls,.ods,.csv,.tsv,.txt,text/csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" aria-labelledby="drop-title">
+            <input class="drop__input" type="file" id="import-file" data-file-input accept=".xlsx,.xlsm,.xlsb,.xls,.ods,.csv,.tsv,.txt,.json,text/csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" aria-labelledby="drop-title">
             <svg class="drop__icon" viewBox="0 0 64 64" fill="none" aria-hidden="true">
               <rect x="10" y="8" width="38" height="48" rx="4" fill="var(--color-surface)" stroke="currentColor" stroke-width="3"/>
               <path d="M18 22h22M18 30h22M18 38h14" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
@@ -99,7 +99,7 @@
             <p class="drop__title" id="drop-title">Drop your sheet here</p>
             <p class="drop__sub">or <span class="drop__browse">browse your files</span></p>
             <ul class="drop__types" aria-label="Accepted file types">
-              <li>.xlsx</li><li>.xls</li><li>.csv</li><li>.tsv</li><li>.ods</li>
+              <li>.xlsx</li><li>.xls</li><li>.csv</li><li>.tsv</li><li>.ods</li><li>.json</li>
             </ul>
           </div>
 

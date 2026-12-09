@@ -1,0 +1,26 @@
+Account Statement for XXXX1234 (Individual) since 9/21/24 through 12/19/24
+
+Cash Balance
+DATE,TIME,TYPE,REF #,DESCRIPTION,Misc Fees,Commissions & Fees,AMOUNT,BALANCE
+9/26/24,07:06:45,CRC,="1111","Tfr BANK, ACCOUNT HOLDER",,,425.00,426.44
+10/2/24,06:33:32,TRD,="2222",BOT +100 LX @4.2556,,,-425.56,0.88
+10/2/24,06:34:20,TRD,="2223",SOLD -100 LX @4.362,-0.03,,436.20,437.05
+10/3/24,06:30:01,TRD,="2224",BOT +80 EVGO @5.05,,,-404.00,33.05
+10/4/24,07:00:00,TRD,="2225",BOT +1 SPY 100 18 OCT 24 560 CALL @.50,,-0.65,-50.65,10.00
+Total Cash $125.61
+
+Account Order History
+,Notes,Time Placed,Spread,Side,Qty,Pos Effect,Symbol,Exp,Strike,Type,PRICE,TIF,Status
+,,10/2/24 06:33:00,STOCK,BUY,+100,TO OPEN,LX,,,STOCK,4.25,DAY,FILLED
+
+Account Trade History
+,Exec Time,Spread,Side,Qty,Pos Effect,Symbol,Exp,Strike,Type,Price,Net Price,Order Type
+,10/4/24 07:00:00,SINGLE,BUY,+1,TO OPEN,SPY,18 OCT 24,560,CALL,.50,.50,LMT
+,10/3/24 06:30:01,STOCK,BUY,+80,TO OPEN,EVGO,,,STOCK,5.05,5.05,LMT
+,10/2/24 07:10:57,STOCK,SELL,-6,TO CLOSE,ACP,,,ETF,6.576,6.576,MKT
+,10/2/24 06:34:20,STOCK,SELL,-100,TO CLOSE,LX,,,STOCK,4.362,4.362,MKT
+,10/2/24 06:33:32,STOCK,BUY,+100,TO OPEN,LX,,,STOCK,4.2556,4.2556,MKT
+
+Profits and Losses
+Symbol,Description,P/L Open,P/L %,P/L Day,P/L YTD,P/L Diff,Margin Req,Close Value
+LX,LX INC,$0.00,0.00%,$0.00,($12.75),($12.75),$0.00,$0.00

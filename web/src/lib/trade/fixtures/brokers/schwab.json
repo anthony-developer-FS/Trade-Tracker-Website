@@ -1,0 +1,96 @@
+{
+  "FromDate": "01/01/2025",
+  "ToDate": "12/31/2025",
+  "TotalTransactionsAmount": "$1.70",
+  "TotalFeesAndCommAmount": "$2.00",
+  "BrokerageTransactions": [
+    {
+      "Date": "06/20/2025",
+      "Action": "Buy",
+      "Symbol": "ABCD",
+      "Description": "ABCD THERAPEUTICS INC",
+      "Quantity": "80",
+      "Price": "$0.4678",
+      "Fees & Comm": "",
+      "Amount": "-$37.42",
+      "AcctgRuleCd": "1"
+    },
+    {
+      "Date": "05/19/2025 as of 05/16/2025",
+      "Action": "Expired",
+      "Symbol": "ABCD 05/16/2025 1.00 C",
+      "Description": "CALL ABCD THERAPEUTIC$1 EXP 05/16/25",
+      "Quantity": "3",
+      "Price": "",
+      "Fees & Comm": "",
+      "Amount": "",
+      "AcctgRuleCd": "1"
+    },
+    {
+      "Date": "04/21/2025",
+      "Action": "Sell to Open",
+      "Symbol": "ABCD 05/16/2025 1.00 C",
+      "Description": "CALL ABCD THERAPEUTIC$1 EXP 05/16/25",
+      "Quantity": "3",
+      "Price": "$0.10",
+      "Fees & Comm": "$1.99",
+      "Amount": "$28.01",
+      "AcctgRuleCd": "1"
+    },
+    {
+      "Date": "03/28/2025",
+      "Action": "Sell",
+      "Symbol": "WXYZ",
+      "Description": "WXYZ BIOTECH INC F",
+      "Quantity": "19",
+      "Price": "$12.3141",
+      "Fees & Comm": "$0.01",
+      "Amount": "$233.96",
+      "AcctgRuleCd": "1"
+    },
+    {
+      "Date": "03/28/2025",
+      "Action": "Buy",
+      "Symbol": "WXYZ",
+      "Description": "WXYZ BIOTECH INC F",
+      "Quantity": "1,019",
+      "Price": "$11.50",
+      "Fees & Comm": "",
+      "Amount": "-$11,718.50",
+      "AcctgRuleCd": "1"
+    },
+    {
+      "Date": "03/01/2025",
+      "Action": "Bank Interest",
+      "Symbol": "",
+      "Description": "SCHWAB1 INT 02/28-02/28",
+      "Quantity": "",
+      "Price": "",
+      "Fees & Comm": "",
+      "Amount": "$0.02",
+      "AcctgRuleCd": "1"
+    },
+    {
+      "Date": "02/20/2025",
+      "Action": "MoneyLink Transfer",
+      "Symbol": "",
+      "Description": "Tfr BANK",
+      "Quantity": "",
+      "Price": "",
+      "Fees & Comm": "",
+      "Amount": "$100.00",
+      "AcctgRuleCd": "1"
+    },
+    {
+      "Date": "02/19/2025",
+      "Action": "Journaled Shares",
+      "Symbol": "",
+      "Description": "TDA TRAN",
+      "Quantity": "",
+      "Price": "",
+      "Fees & Comm": "",
+      "Amount": "-$0.08",
+      "AcctgRuleCd": "1"
+    }
+  ]
+}

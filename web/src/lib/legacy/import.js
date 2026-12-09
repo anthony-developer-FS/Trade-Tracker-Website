@@ -17,6 +17,7 @@ import {
   unansweredConfirms
 } from '#lib/trade/import-flow.ts';
 import { readSide } from '#lib/trade/broker-side.ts';
+import { recognizeBroker, schwabJsonToMatrix } from '#lib/trade/broker-formats.ts';
 
 /**
  * Import page (app/import.html).
@@ -88,7 +89,7 @@ export function initImport(deps) {
   var FIELD_BY_KEY = {};
   IMPORT_FIELDS.forEach(function (f) { FIELD_BY_KEY[f.key] = f; });
 
-  var FILE_KINDS = ['xlsx', 'xlsm', 'xlsb', 'xls', 'ods', 'csv', 'tsv', 'txt'];
+  var FILE_KINDS = ['xlsx', 'xlsm', 'xlsb', 'xls', 'ods', 'csv', 'tsv', 'txt', 'json'];
 
   /* ===========================================================================
    * State and elements
@@ -110,7 +111,9 @@ export function initImport(deps) {
     shown: PAGE_SIZE,
     sent: false,
     suggestKey: '',      // headers + broker we last asked the server about
-    templateName: ''     // name of the saved or built-in layout that filled the mapping
+    templateName: '',    // name of the saved or built-in layout that filled the mapping
+    recognized: null,    // a known broker export we rewrote into our own columns (see broker-formats.ts)
+    rowNumbers: null     // matrix row -> row number in the original file, when recognized
   };
 
   // The send flow: the server's preview, the user's answers, warnings they have seen.
@@ -202,8 +205,12 @@ export function initImport(deps) {
     clearAlert();
     var kind = extensionOf(file.name);
 
+    if (kind === 'pdf') {
+      showAlert('error', 'PDF statements aren’t supported yet. Download your trade history as a CSV from your broker instead (Fidelity, Schwab, thinkorswim and Robinhood all offer one).');
+      return;
+    }
     if (FILE_KINDS.indexOf(kind) === -1) {
-      showAlert('error', '“' + file.name + '” isn’t a spreadsheet we can read. Use an Excel file (.xlsx, .xls), a CSV or TSV, or an .ods sheet.');
+      showAlert('error', '“' + file.name + '” isn’t a file we can read. Use an Excel file (.xlsx, .xls), a CSV or TSV, an .ods sheet, or a Schwab .json export.');
       return;
     }
     if (file.size > MAX_FILE_BYTES) {
@@ -218,7 +225,9 @@ export function initImport(deps) {
     el.dropzone.classList.add('is-reading');
     readAsArrayBuffer(file).then(function (buffer) {
       var workbook;
-      try {
+      if (kind === 'json') {
+        workbook = workbookFromJson(buffer, file.name);
+      } else try {
         // raw: true keeps CSV text exactly as written (no "0001" -> 1).
         // cellNF keeps each cell's number format so real dates can be told from plain numbers.
         workbook = XLSX.read(new Uint8Array(buffer), { type: 'array', raw: true, cellDates: false, cellNF: true });
@@ -236,11 +245,26 @@ export function initImport(deps) {
       useSheet(guessSheet(workbook));
       showFileCard();
       goTo(1);
+      if (state.recognized) {
+        showAlert('info', 'This looks like a ' + state.recognized.label + ' export, so we matched the columns for you. Check the preview before you import.');
+      }
     }).catch(function (error) {
       showAlert('error', error.message || 'We couldn’t read that file.');
     }).then(function () {
       el.dropzone.classList.remove('is-reading');
     });
+  }
+
+  // Schwab's JSON export, laid out as a one-sheet workbook so the rest of the page treats it like the CSV.
+  function workbookFromJson(buffer, name) {
+    var text = new TextDecoder('utf-8').decode(new Uint8Array(buffer));
+    var matrix = schwabJsonToMatrix(text);
+    if (!matrix) {
+      throw new Error('“' + name + '” isn’t a JSON export we know. We read the Schwab transactions export; for anything else, save the sheet as a CSV or Excel file.');
+    }
+    var book = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(book, XLSX.utils.aoa_to_sheet(matrix), 'Transactions');
+    return book;
   }
 
   function readAsArrayBuffer(file) {
@@ -323,7 +347,18 @@ export function initImport(deps) {
     state.mapping = {};
     state.autoMapped = {};
     state.checked = null;
-    setHeaderRow(detectHeaderRow(state.matrix));
+    // A known broker export is rewritten into our own columns; anything else goes through the manual matching.
+    state.recognized = recognizeBroker(state.matrix);
+    state.rowNumbers = null;
+    if (state.recognized) {
+      state.matrix = state.recognized.matrix;
+      state.rowNumbers = state.recognized.rowNumbers;
+      var broker = $('#import-broker');
+      if (broker && !broker.value) broker.value = state.recognized.broker === 'thinkorswim' ? 'schwab' : state.recognized.broker;
+      setHeaderRow(0);
+    } else {
+      setHeaderRow(detectHeaderRow(state.matrix));
+    }
     showFileCard();
   }
 
@@ -336,6 +371,8 @@ export function initImport(deps) {
     state.mapping = {};
     state.autoMapped = {};
     state.checked = null;
+    state.recognized = null;
+    state.rowNumbers = null;
     state.step = 1;
   }
 
@@ -347,7 +384,8 @@ export function initImport(deps) {
     $('[data-file-name]').textContent = state.file.name;
     $('[data-file-type]').textContent = (extensionOf(state.file.name) || 'file').toUpperCase();
     $('[data-file-meta]').textContent = formatBytes(state.file.size) + ' · ' + plural(state.dataRows.length, 'row') + ' found' +
-      (state.workbook.SheetNames.length > 1 ? ' on “' + state.sheetName + '”' : '');
+      (state.workbook.SheetNames.length > 1 ? ' on “' + state.sheetName + '”' : '') +
+      (state.recognized ? ' · ' + state.recognized.label + ' export recognized' : '');
     updateNav();
   }
 
@@ -400,7 +438,7 @@ export function initImport(deps) {
 
     state.dataRows = [];
     for (var r = state.headerRow + 1; r < state.matrix.length; r++) {
-      state.dataRows.push({ n: r + 1, cells: state.matrix[r] });
+      state.dataRows.push({ n: (state.rowNumbers && state.rowNumbers[r]) || r + 1, cells: state.matrix[r] });
     }
     state.mapping = {};
     state.autoMapped = {};
@@ -460,7 +498,7 @@ export function initImport(deps) {
 
   // Ask the server for the user's saved layout, or a built-in one, for these headers.
   function suggestColumns() {
-    if (!deps.suggestMapping) return;
+    if (!deps.suggestMapping || state.recognized) return;  // a recognized export is already in our own columns
     var broker = currentSettings().broker_hint || 'other';
     var key = broker + '|' + state.headers.join('\u0001');
     if (state.suggestKey === key) return;
@@ -826,6 +864,10 @@ export function initImport(deps) {
     if (assumedCount) notes.push(plural(assumedCount, 'row') + ' ' + (assumedCount === 1 ? 'has' : 'have') + ' no date, so ' + (assumedCount === 1 ? 'it' : 'they') + ' will be imported with today’s date.');
     if (notTrades) notes.push(plural(notTrades, 'row') + ' that ' + (notTrades === 1 ? 'isn’t a trade' : 'aren’t trades') + ' (dividends, reinvestments, transfers and the like) skipped automatically.');
     if (counts.ignored - notTrades) notes.push(plural(counts.ignored - notTrades, 'blank or note row') + ' skipped automatically.');
+    if (state.recognized) {
+      notes.push('Read as a ' + state.recognized.label + ' export' + (state.recognized.skipped ? '; ' + plural(state.recognized.skipped, 'row') + ' that ' + (state.recognized.skipped === 1 ? 'isn’t a trade' : 'aren’t trades') + ' (interest, dividends, transfers and the like) left out' : '') + '.');
+      state.recognized.notes.forEach(function (text) { notes.push(text); });
+    }
     if (state.dataRows.length > MAX_ROWS) notes.push('Large sheet: only the first ' + MAX_ROWS.toLocaleString() + ' rows will be read.');
 
     state.checked = {
