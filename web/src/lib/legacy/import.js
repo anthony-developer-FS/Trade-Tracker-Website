@@ -17,7 +17,7 @@ import {
   unansweredConfirms
 } from '#lib/trade/import-flow.ts';
 import { readSide } from '#lib/trade/broker-side.ts';
-import { recognizeBroker, schwabJsonToMatrix } from '#lib/trade/broker-formats.ts';
+import { isHashes, recognizeBroker, schwabJsonToMatrix } from '#lib/trade/broker-formats.ts';
 
 /**
  * Import page (app/import.html).
@@ -756,9 +756,16 @@ export function initImport(deps) {
     };
   }
 
+  // A cell that only shows #### (Excel's "column too narrow") has no value to read: it counts as empty.
   function cell(row, key) {
     var col = state.mapping[key];
-    return col === undefined ? '' : (row.cells[col] || '').trim();
+    var text = col === undefined ? '' : (row.cells[col] || '').trim();
+    return isHashes(text) ? '' : text;
+  }
+
+  function hashed(row, key) {
+    var col = state.mapping[key];
+    return col !== undefined && isHashes(row.cells[col]);
   }
 
   // Looks at every data row once. Each row gets a status:
@@ -823,14 +830,14 @@ export function initImport(deps) {
 
       var qtyText = cell(row, 'quantity');
       var qty = toNumber(qtyText);
-      if (!qtyText) note(errors, 'Quantity is empty');
+      if (!qtyText) note(errors, hashed(row, 'quantity') ? 'Quantity shows #### (the column was too narrow when the file was saved)' : 'Quantity is empty');
       else if (Number.isNaN(qty)) note(errors, 'Quantity “' + clip(qtyText) + '” isn’t a number');
       else if (qty === 0) note(errors, 'Quantity is 0');
       else if (qty < 0) sawNegative = true;
 
       var priceText = cell(row, 'price');
       var price = toNumber(priceText);
-      if (!priceText) note(errors, 'Price is empty');
+      if (!priceText) note(errors, hashed(row, 'price') ? 'Price shows #### (the column was too narrow when the file was saved)' : 'Price is empty');
       else if (Number.isNaN(price)) note(errors, 'Price “' + clip(priceText) + '” isn’t a number');
       else if (price < 0) note(errors, 'Price is negative');
 
@@ -908,7 +915,7 @@ export function initImport(deps) {
     var rows = included.map(function (r) {
       var values = {};
       Object.keys(state.mapping).forEach(function (key) {
-        values[key] = (r.row.cells[state.mapping[key]] || '').trim();
+        values[key] = cell(r.row, key);
       });
       if (r.assumedDate) {
         // Today's date in the sheet's time zone. A time from the sheet is kept;

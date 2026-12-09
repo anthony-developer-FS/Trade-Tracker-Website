@@ -689,15 +689,27 @@
             },
             {
               "name": "Broker export recognition",
-              "desc": "Recognizes Fidelity (\"History for Account\" CSV), Charles Schwab (Transactions CSV and JSON) and thinkorswim desktop (AccountStatement CSV) exports and rewrites them into our own columns, so the column matching fills itself. Dates become unambiguous, non-trade rows (interest, dividends, transfers, reinvestments, disclaimers) are left out and counted, and the broker is picked in \"Where is it from?\". Anything not recognized still uses the manual column matching.",
+              "desc": "Recognizes Fidelity (\"History for Account\" CSV), Charles Schwab (Transactions CSV and JSON), thinkorswim desktop (AccountStatement CSV) and Robinhood (account activity CSV) exports and rewrites them into our own columns, so the column matching fills itself. Dates become unambiguous, non-trade rows (interest, dividends, transfers, reinvestments, disclaimers) are left out and counted, and the broker is picked in \"Where is it from?\". Anything not recognized still uses the manual column matching.",
               "status": "built",
-              "note": "Handles option rows (call/put, strike, expiration, open/close), options that expired worthless (closed at 0), fees from commission columns (thinkorswim fees come from the Cash Balance lines), sell quantities with minus signs, and Fidelity rows that only have a security code. Assignments and exercises are left out with a note. Built in src/lib/trade/broker-formats.ts. Not yet tried by John on the live site."
+              "note": "Handles option rows (call/put, strike, expiration, open/close), options that expired worthless (closed at 0), fees from commission columns (thinkorswim fees come from the Cash Balance lines), sell quantities with minus signs, and Fidelity rows that only have a security code. Assignments and exercises are left out with a note. Built in src/lib/trade/broker-formats.ts. Not yet tried by John on the live site. Robinhood fees are worked out from quantity x price versus the amount."
             },
             {
               "name": "PDF statements",
-              "desc": "Robinhood and Fidelity Go PDF statements. For now a PDF gets a message to download the CSV from the broker instead.",
+              "desc": "Robinhood and Fidelity Go PDF statements. For now a PDF gets a message to download the CSV from the broker instead (Robinhood offers a CSV, which is now read).",
               "status": "later",
               "note": "John chose CSV/JSON first, PDF later (2026-12-09). The Robinhood PDF only lists a few pending options trades, so it is not a full history."
+            },
+            {
+              "name": "Cells that show ####",
+              "desc": "A cell that only shows #### (Excel does this when a column is too narrow and can save it that way) counts as empty. A missing date gets today's date with the usual warning; a ####  quantity or price is flagged on the check step with a plain message. Real values underneath (for example in .xlsx files) are used first.",
+              "status": "built",
+              "note": "Rows missing a quantity or price can still be left out only; importing them anyway is the \"Import incomplete trades and pair them\" feature below."
+            },
+            {
+              "name": "Import incomplete trades and pair them",
+              "desc": "Trades with no quantity or price can be imported anyway after a clear warning, carry a yellow/red flag on the Trades page, can be edited, and can be selected together and paired (for example two buys and a sell) into one closed trade with P&L.",
+              "status": "planned",
+              "note": "Being defined with John (2026-12-09). Needs a server change: trades with no quantity or price, a flag, and a pair action."
             },
             {
               "name": "Several-sheet workbooks",

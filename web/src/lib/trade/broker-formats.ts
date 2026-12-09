@@ -7,7 +7,11 @@
  * go through the normal "match your columns" flow.
  *
  * Known: Charles Schwab (CSV and JSON "Transactions"), Fidelity ("History for
- * Account" CSV), thinkorswim desktop ("AccountStatement" CSV).
+ * Account" CSV), thinkorswim desktop ("AccountStatement" CSV), Robinhood (account
+ * activity CSV).
+ *
+ * A cell that shows only ####, which Excel writes when a column was too narrow,
+ * is treated as empty. The row is kept; the page then fills in a missing date.
  *
  * Dates come out as ISO (YYYY-MM-DD, plus THH:mm:ss when the export has a time)
  * so day/month order is never a question. Rows that are not trades (interest,
@@ -15,7 +19,7 @@
  * What a row means as a trade is still decided by the server.
  */
 
-export type BrokerId = 'schwab' | 'fidelity' | 'thinkorswim';
+export type BrokerId = 'schwab' | 'fidelity' | 'thinkorswim' | 'robinhood';
 
 export const NORMAL_HEADERS = [
   'Date', 'Symbol', 'Action', 'Quantity', 'Price', 'Fees',
@@ -108,6 +112,9 @@ function isoDate(text: unknown, time?: unknown): string {
   const date = `${y}-${pad(m)}-${pad(d)}`;
   return clock ? `${date}T${clock}` : date;
 }
+
+/** A cell that only shows ####, as Excel writes when a column is too narrow. */
+export const isHashes = (v: unknown) => /^#{2,}$/.test(clean(v));
 
 const blank = (row: string[]) => row.every((c) => clean(c) === '');
 
@@ -204,7 +211,7 @@ function parseSchwab(matrix: string[][], at: number): Recognized {
     const action = get('action');
     const when = get('date');
     // The totals line at the bottom: "Transactions Total".
-    if (!isoDate(when)) continue;  // the "Transactions Total" line and other non-dated lines
+    if (!isoDate(when) && !isHashes(when)) continue;  // the "Transactions Total" line and other non-dated lines
 
     const buySell = /^(buy|sell)\b/i.test(action);
     const expired = /^expired$/i.test(action);
@@ -264,7 +271,7 @@ function parseFidelity(matrix: string[][], at: number): Recognized {
     const get = (name: string) => clean(row[col[name]!]);
     const date = isoDate(get('run date'));
     const action = get('action');
-    if (!date || !action) continue;  // disclaimer lines, "Date downloaded"
+    if ((!date && !isHashes(get('run date'))) || !action) continue;  // disclaimer lines, "Date downloaded"
 
     const bought = /^you bought\b/i.test(action);
     const sold = /^you sold\b/i.test(action);
@@ -415,6 +422,70 @@ function parseThinkorswim(matrix: string[][]): Recognized | null {
 }
 
 /* ===========================================================================
+ * Robinhood: Activity Date, Process Date, Settle Date, Instrument, Description,
+ * Trans Code, Quantity, Price, Amount
+ * ========================================================================= */
+
+/** "SOFI 12/31/2026 Put $12.50" */
+function robinhoodOption(description: string) {
+  const m = /^([A-Z0-9.]+)\s+(\d{1,2})\/(\d{1,2})\/(\d{4})\s+(Call|Put)\s+\$([\d.,]+)$/i.exec(clean(description));
+  if (!m) return null;
+  return { underlying: m[1]!.toUpperCase(), expiration: `${m[4]}-${pad(m[2]!)}-${pad(m[3]!)}`, strike: m[6]!.replace(/,/g, ''), type: m[5]!.toLowerCase() };
+}
+
+const ROBINHOOD_ACTIONS: Record<string, string> = {
+  BUY: 'Buy', SELL: 'Sell', BTO: 'Buy to Open', STO: 'Sell to Open', BTC: 'Buy to Close', STC: 'Sell to Close'
+};
+
+function parseRobinhood(matrix: string[][], at: number): Recognized {
+  const col = columns(matrix[at]!);
+  const fills: Fill[] = [];
+  const notes: string[] = [];
+  let skipped = 0;
+  let assigned = 0;
+
+  for (let r = at + 1; r < matrix.length; r++) {
+    const row = matrix[r]!;
+    if (blank(row)) continue;
+    const get = (name: string) => clean(row[col[name]!]);
+    const when = get('activity date');
+    if (!isoDate(when) && !isHashes(when)) continue;  // the disclaimer at the bottom
+    const code = get('trans code').toUpperCase();
+    if (/^(OASGN|OEXCS)$/.test(code)) { assigned += 1; skipped += 1; continue; }
+    const expired = code === 'OEXP';
+    const action = ROBINHOOD_ACTIONS[code];
+    if (!action && !expired) { skipped += 1; continue; }
+
+    const f = blankFill(r + 1);
+    f.date = isoDate(when);
+    const opt = robinhoodOption(get('description'));
+    const ticker = get('instrument').toUpperCase();
+    if (opt) {
+      f.symbol = ticker || opt.underlying; f.assetClass = 'option'; f.optionType = opt.type; f.strike = opt.strike; f.expiration = opt.expiration;
+    } else {
+      f.symbol = ticker;
+    }
+    f.action = expired ? 'Expired' : action!;
+    f.expired = expired;
+    f.qty = money(get('quantity').replace(/[A-Za-z]/g, ''));
+    f.price = money(get('price'));
+    f.description = trimDesc(get('description'));
+    // The statement has no fee column; whatever is left between quantity x price and the amount is the fee.
+    const q = asNumber(f.qty);
+    const p = asNumber(f.price);
+    const amount = asNumber(money(get('amount')));
+    if (!expired && !Number.isNaN(q) && !Number.isNaN(p) && !Number.isNaN(amount)) {
+      const gross = q * p * (opt ? 100 : 1);
+      const fee = Math.round(Math.abs(gross - amount) * 100) / 100;
+      f.fees = fee > 0 && fee < gross ? fmt(fee) : '';
+    }
+    fills.push(f);
+  }
+  if (assigned) notes.push(`${assigned} assignment${assigned === 1 ? '' : 's'} or exercise${assigned === 1 ? '' : 's'} left out. Add the share trade from them by hand if you want it counted.`);
+  return finish('robinhood', 'Robinhood', fills, skipped, notes);
+}
+
+/* ===========================================================================
  * Front door
  * ========================================================================= */
 
@@ -432,6 +503,12 @@ export function recognizeBroker(matrix: string[][]): Recognized | null {
     return ['run date', 'action', 'symbol', 'settlement date', 'price ($)'].every((h) => names.includes(h));
   }, 40);
   if (fidelity !== -1) return parseFidelity(matrix, fidelity);
+
+  const robinhood = findRow(matrix, (row) => {
+    const names = row.map(lower);
+    return ['activity date', 'trans code', 'instrument', 'description', 'amount'].every((h) => names.includes(h));
+  }, 40);
+  if (robinhood !== -1) return parseRobinhood(matrix, robinhood);
 
   const tos = findRow(matrix, (row) => /^account statement for\b/i.test(clean(row[0])), 5);
   if (tos !== -1) return parseThinkorswim(matrix);
