@@ -684,8 +684,20 @@
           "features": [
             {
               "name": "Drop or browse",
-              "desc": "Accepts Excel (xlsx, xlsm, xlsb, xls), OpenDocument, CSV, TSV and text files up to 25 MB and 50,000 rows.",
+              "desc": "Accepts Excel (xlsx, xlsm, xlsb, xls), OpenDocument, CSV, TSV, text files and Schwab JSON exports up to 25 MB and 50,000 rows.",
               "status": "built"
+            },
+            {
+              "name": "Broker export recognition",
+              "desc": "Recognizes Fidelity (\"History for Account\" CSV), Charles Schwab (Transactions CSV and JSON) and thinkorswim desktop (AccountStatement CSV) exports and rewrites them into our own columns, so the column matching fills itself. Dates become unambiguous, non-trade rows (interest, dividends, transfers, reinvestments, disclaimers) are left out and counted, and the broker is picked in \"Where is it from?\". Anything not recognized still uses the manual column matching.",
+              "status": "built",
+              "note": "Handles option rows (call/put, strike, expiration, open/close), options that expired worthless (closed at 0), fees from commission columns (thinkorswim fees come from the Cash Balance lines), sell quantities with minus signs, and Fidelity rows that only have a security code. Assignments and exercises are left out with a note. Built in src/lib/trade/broker-formats.ts. Not yet tried by John on the live site."
+            },
+            {
+              "name": "PDF statements",
+              "desc": "Robinhood and Fidelity Go PDF statements. For now a PDF gets a message to download the CSV from the broker instead.",
+              "status": "later",
+              "note": "John chose CSV/JSON first, PDF later (2026-12-09). The Robinhood PDF only lists a few pending options trades, so it is not a full history."
             },
             {
               "name": "Several-sheet workbooks",
