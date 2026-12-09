@@ -93,10 +93,10 @@
 import { api } from './connection.ts';
 import { createTradesApi } from './trades-core.ts';
 
-export type { SavedTrade, SubmitResult, TradeLogRow } from './trades-core.ts';
+export type { PairPreview, PairResult, SavedTrade, SubmitResult, TradeLogRow } from './trades-core.ts';
 
 const tradesApi = createTradesApi(api);
-export const { submitTrade, getTrade, deleteTrade } = tradesApi;
+export const { submitTrade, getTrade, deleteTrade, previewPair, pairTrades, unpairTrade } = tradesApi;
 export const listAllTrades = () => tradesApi.listAllTrades();
 export const sampleTradesDismissed = () => tradesApi.sampleTradesDismissed();
 export const dismissSampleTrades = () => tradesApi.dismissSampleTrades();

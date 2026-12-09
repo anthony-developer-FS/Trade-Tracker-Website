@@ -5,7 +5,8 @@
  * Sample rows show only until the user has a real trade (#lib/trade/sample-trades.ts).
  */
 import { assignTradesToAccount, listAccounts } from '#lib/api/accounts.ts';
-import { dismissSampleTrades, listAllTrades, sampleTradesDismissed } from '#lib/api/trades.ts';
+import { dismissSampleTrades, listAllTrades, pairTrades, previewPair, sampleTradesDismissed, unpairTrade } from '#lib/api/trades.ts';
+import { canPairSelection, pairErrorText, previewLines } from '#lib/trade/pairing.ts';
 import { logRowView, logTotals, marketCounts, shouldShowSamples } from '#lib/trade/sample-trades.ts';
 import { formatMoney } from '#lib/trade/format.ts';
 import { movedMessage } from '#lib/trade/accounts.ts';
@@ -24,6 +25,7 @@ export function initTrades() {
 
   var accounts = [];
   var assignment = {}; // trade id -> account id (absent = no account)
+  var needsOnly = false; // the "Show only these" toggle for trades that need details
 
   function rows() {
     return Array.prototype.slice.call(tbody.querySelectorAll('tr[data-trade-id]'));
@@ -65,6 +67,7 @@ export function initTrades() {
     rows().forEach(function (row) {
       var id = assignment[row.dataset.tradeId] || null;
       row.hidden = chosen === '__none' ? id !== null : chosen !== '' ? id !== chosen : false;
+      if (needsOnly && row.dataset.incomplete !== 'true') row.hidden = true;
       if (row.hidden) {
         var box = row.querySelector('input[name="trade_ids[]"]');
         if (box) box.checked = false;
@@ -84,6 +87,13 @@ export function initTrades() {
     var ids = selectedIds();
     if (countBox) countBox.textContent = String(ids.length);
     if (bulkBar) bulkBar.hidden = ids.length === 0;
+    var pairButton = document.querySelector('[data-action="pair-trades"]');
+    var unpairButton = document.querySelector('[data-action="unpair-trade"]');
+    if (pairButton) pairButton.hidden = !canPairSelection(ids);
+    if (unpairButton) {
+      var only = ids.length === 1 ? tbody.querySelector('tr[data-trade-id="' + ids[0] + '"]') : null;
+      unpairButton.hidden = !(only && only.dataset.paired === 'true');
+    }
     if (selectAll) {
       var visible = rows().filter(function (r) { return !r.hidden; });
       selectAll.checked = visible.length > 0 && ids.length === visible.length;
@@ -212,6 +222,13 @@ export function initTrades() {
     }
     var status = setField(tr, 'status', v.status);
     if (v.open) status.classList.add('badge--primary');
+    if (v.incomplete) {
+      tr.dataset.incomplete = 'true';
+      var flag = setField(tr, 'flag', v.missingLabel);
+      flag.hidden = false;
+      flag.title = 'Imported without ' + v.missingLabel.replace('Needs ', '') + '. Open the trade to add it, or pair it with other trades.';
+    }
+    if (v.paired) tr.dataset.paired = 'true';
     return tr;
   }
 
@@ -254,9 +271,116 @@ export function initTrades() {
     if (tableScroll) tableScroll.hidden = list.length === 0;
     if (emptyState) emptyState.hidden = list.length !== 0;
 
+    var needs = list.filter(function (row) { return row.incomplete === true; }).length;
+    var needsBar = document.querySelector('[data-needs-bar]');
+    if (needsBar) {
+      needsBar.hidden = needs === 0;
+      document.querySelector('[data-needs-count]').textContent = String(needs);
+      document.querySelector('[data-needs-label]').textContent = needs === 1 ? 'trade needs details.' : 'trades need details.';
+    }
+    if (!needs) needsOnly = false;
+    syncNeedsToggle();
+
     renderAccountCells();
     applyFilter();
     settle('real');
+  }
+
+  function syncNeedsToggle() {
+    var toggle = document.querySelector('[data-action="toggle-needs"]');
+    if (!toggle) return;
+    toggle.setAttribute('aria-pressed', needsOnly ? 'true' : 'false');
+    toggle.textContent = needsOnly ? 'Show all trades' : 'Show only these';
+  }
+
+  var needsToggle = document.querySelector('[data-action="toggle-needs"]');
+  if (needsToggle) {
+    needsToggle.addEventListener('click', function () {
+      needsOnly = !needsOnly;
+      syncNeedsToggle();
+      applyFilter();
+    });
+  }
+
+  /* Pair and unpair ---------------------------------------------------------- */
+
+  function dialogEl(tag, attrs, text) {
+    var node = document.createElement(tag);
+    Object.keys(attrs || {}).forEach(function (key) { node.setAttribute(key, attrs[key]); });
+    if (text) node.textContent = text;
+    return node;
+  }
+
+  // A small modal: title, body lines, and two buttons. Resolves true when the user confirms.
+  function confirmDialog(title, lines, confirmText, options) {
+    return new Promise(function (resolve) {
+      var form = dialogEl('form', { class: 'dialog__form', method: 'dialog' });
+      form.appendChild(dialogEl('h2', { class: 'dialog__title', id: 'trade-dialog-title' }, title));
+      var list = dialogEl('ul', { class: 'pair-preview' });
+      lines.forEach(function (line, index) {
+        var li = dialogEl('li', { class: index > 1 && options && options.warnExtra ? 'pair-preview__line--open' : '' }, line);
+        list.appendChild(li);
+      });
+      form.appendChild(list);
+      var actions = dialogEl('div', { class: 'dialog__actions' });
+      var cancel = dialogEl('button', { class: 'btn btn--ghost', type: 'button' }, 'Cancel');
+      var confirm = dialogEl('button', { class: 'btn btn--primary', type: 'submit' }, confirmText || 'OK');
+      if (options && options.disableConfirm) confirm.disabled = true;
+      actions.appendChild(cancel);
+      actions.appendChild(confirm);
+      form.appendChild(actions);
+      var dialog = dialogEl('dialog', { class: 'dialog', 'aria-labelledby': 'trade-dialog-title' });
+      dialog.appendChild(form);
+      document.body.appendChild(dialog);
+      var result = false;
+      cancel.addEventListener('click', function () { dialog.close(); });
+      form.addEventListener('submit', function (event) { event.preventDefault(); result = true; dialog.close(); });
+      dialog.addEventListener('close', function () { dialog.remove(); resolve(result); });
+      dialog.showModal();
+      cancel.focus();
+    });
+  }
+
+  function reloadTrades() {
+    return listAllTrades().then(function (list) { if (list) showReal(list); });
+  }
+
+  function failMessage(error) {
+    say(pairErrorText((error && error.code) || '', (error && error.message) || 'Something went wrong. Try again.'), true);
+  }
+
+  var pairButton = document.querySelector('[data-action="pair-trades"]');
+  if (pairButton) {
+    pairButton.addEventListener('click', function () {
+      var ids = selectedIds();
+      if (!canPairSelection(ids)) return;
+      pairButton.disabled = true;
+      previewPair(ids).then(function (preview) {
+        var view = previewLines(preview);
+        return confirmDialog('Pair ' + ids.length + ' trades', view.lines, 'Pair trades', { disableConfirm: !view.canPair, warnExtra: !view.balanced }).then(function (yes) {
+          if (!yes || !view.canPair) return;
+          return pairTrades(ids).then(function (result) {
+            return reloadTrades().then(function () {
+              say(result.remainder_trade_id ? 'Paired. The leftover quantity stays open as its own trade.' : 'Paired into one closed trade.');
+            });
+          });
+        });
+      }).catch(failMessage).then(function () { pairButton.disabled = false; });
+    });
+  }
+
+  var unpairButton = document.querySelector('[data-action="unpair-trade"]');
+  if (unpairButton) {
+    unpairButton.addEventListener('click', function () {
+      var ids = selectedIds();
+      if (ids.length !== 1) return;
+      confirmDialog('Unpair this trade?', ['The original trades come back as they were. Changes you made to the joined trade after pairing are not kept.'], 'Unpair').then(function (yes) {
+        if (!yes) return;
+        return unpairTrade(ids[0]).then(function (result) {
+          return reloadTrades().then(function () { say('Unpaired. ' + result.trade_ids.length + ' trades are back.'); });
+        });
+      }).catch(failMessage);
+    });
   }
 
   var clearButton = document.querySelector('[data-action="clear-samples"]');

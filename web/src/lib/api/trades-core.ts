@@ -80,6 +80,21 @@ export function createTradesApi(api: Api) {
       await api.request('POST', '/me/sample-trades/dismiss');
     },
 
+    /** What pairing these open trades would do (totals, what stays open, P&L), or why it can't. */
+    async previewPair(tradeIds: string[]): Promise<PairPreview> {
+      return api.request<PairPreview>('POST', '/trades/pair', { json: { trade_ids: tradeIds, mode: 'preview' } });
+    },
+
+    /** Joins the trades into one closed trade (plus an open remainder when quantities differ). */
+    async pairTrades(tradeIds: string[]): Promise<PairResult> {
+      return api.request<PairResult>('POST', '/trades/pair', { json: { trade_ids: tradeIds, mode: 'commit' } });
+    },
+
+    /** Undoes the latest pairing of a joined trade (or its remainder). 404 not_paired, 409 cannot_unpair. */
+    async unpairTrade(id: string): Promise<{ status: 'ok'; trade_ids: string[] }> {
+      return api.request('POST', `/trades/${encodeURIComponent(id)}/unpair`);
+    },
+
     /** Every trade in the log, following next_cursor. Null without an API. */
     async listAllTrades(): Promise<TradeLogRow[] | null> {
       if (!api.connected) return null;
@@ -98,4 +113,23 @@ export function createTradesApi(api: Api) {
 
 /** One row of GET /trades (the trade_log view). Numbers may arrive as numeric strings. */
 export type TradeLogRow = Record<string, unknown> & { id: string };
-export type TradePage = { trades: TradeLogRow[]; next_cursor: string | null };
+export type TradePage = { trades: TradeLogRow[]; next_cursor: string | null; incomplete_count?: number };
+
+/** POST /trades/pair with mode 'preview': what pairing would do, or why it can't. Nothing is saved. */
+export type PairPreview =
+  | {
+      status: 'preview';
+      can_pair: true;
+      bought: number;
+      sold: number;
+      matched: number;
+      remaining_open_quantity: number;
+      remaining_open_side: 'buy' | 'sell' | null;
+      pnl: number | null;
+      gross_pnl?: number | null;
+      fees?: number | null;
+      trade_status?: string;
+    }
+  | { status: 'preview'; can_pair: false; error: string; message: string; trade_ids?: string[] };
+
+export type PairResult = { status: 'ok'; trade_id: string; remainder_trade_id: string | null; pnl?: number | null };

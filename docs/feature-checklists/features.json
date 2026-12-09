@@ -327,14 +327,14 @@
             {
               "name": "Needs details filter and flag",
               "desc": "Trades imported without a quantity or price show a small yellow flag and can be filtered with \"Needs details\". The page shows how many there are.",
-              "status": "progress",
-              "note": "Backend built (GET /trades?incomplete=true, incomplete_count), waiting on merge. Incomplete trades are left out of all stats."
+              "status": "ui",
+              "note": "Backend built (GET /trades?incomplete=true, incomplete_count), waiting on merge. Incomplete trades are left out of all stats. Front end built; works once the backend is merged and live. Red flag for a group that does not balance is shown as red text in the Pair preview for now."
             },
             {
               "name": "Pair trades",
               "desc": "Select two or more open trades of the same instrument and account and choose \"Pair trade\". A preview shows total bought and sold, what stays open and the P&L; confirming replaces them with one closed trade. A paired trade can be unpaired.",
-              "status": "progress",
-              "note": "Backend built (POST /trades/pair with preview and commit, POST /trades/:id/unpair), waiting on merge."
+              "status": "ui",
+              "note": "Backend built (POST /trades/pair with preview and commit, POST /trades/:id/unpair), waiting on merge. Front end built; works once the backend is merged and live. Red flag for a group that does not balance is shown as red text in the Pair preview for now."
             }
           ]
         },
@@ -721,7 +721,7 @@
               "name": "Import incomplete trades and pair them",
               "desc": "Rows with no quantity or price are listed on the check step with a plain message and can be imported anyway. They are saved as open trades that need details (counted in rows_incomplete) and keep their other details, including an assumed date (date_assumed). They show a flag on the Trades page, can be edited, and can be paired into closed trades.",
               "status": "progress",
-              "note": "Design agreed with John 2026-12-09. Backend built (TradeLab-Backend PR 17) and waiting on merge. Front end in progress."
+              "note": "Design agreed with John 2026-12-09. Import step built (PR 36, merged). Trades page flag, \"Show only these\" toggle, Pair trades and Unpair built (this PR). Backend built (TradeLab-Backend PR 17), waiting on merge."
             },
             {
               "name": "Several-sheet workbooks",

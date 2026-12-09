@@ -85,3 +85,24 @@ describe('sample trades state', () => {
     expect(request).toHaveBeenCalledWith('POST', '/me/sample-trades/dismiss');
   });
 });
+
+describe('pairing', () => {
+  test('previewPair asks for a preview without saving', async () => {
+    const preview = { status: 'preview', can_pair: true, bought: 100, sold: 100 };
+    const { api, request } = fakeApi(preview);
+    expect(await createTradesApi(api).previewPair(['a', 'b'])).toEqual(preview);
+    expect(request).toHaveBeenCalledWith('POST', '/trades/pair', { json: { trade_ids: ['a', 'b'], mode: 'preview' } });
+  });
+
+  test('pairTrades commits', async () => {
+    const { api, request } = fakeApi({ status: 'ok', trade_id: 'a', remainder_trade_id: null });
+    expect((await createTradesApi(api).pairTrades(['a', 'b'])).trade_id).toBe('a');
+    expect(request).toHaveBeenCalledWith('POST', '/trades/pair', { json: { trade_ids: ['a', 'b'], mode: 'commit' } });
+  });
+
+  test('unpairTrade posts to the trade', async () => {
+    const { api, request } = fakeApi({ status: 'ok', trade_ids: ['a', 'b'] });
+    expect(await createTradesApi(api).unpairTrade('t 1')).toEqual({ status: 'ok', trade_ids: ['a', 'b'] });
+    expect(request).toHaveBeenCalledWith('POST', '/trades/t%201/unpair');
+  });
+});

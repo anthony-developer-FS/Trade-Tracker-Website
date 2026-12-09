@@ -28,6 +28,11 @@ export type LogRow = {
   setup_name: string | null;
   tag_names: string[] | null;
   broker_account_id: string | null;
+  /** Imported without a quantity and/or price: an open trade that needs details. */
+  incomplete?: boolean;
+  missing?: string[] | null;
+  /** Made by pairing trades, so it can be unpaired. */
+  paired?: boolean;
 };
 
 export function shouldShowSamples(state: { realTradeCount: number; dismissed: boolean }): boolean {
@@ -87,6 +92,12 @@ function symbolLabel(r: LogRow): string {
     .filter(Boolean).join(' ');
 }
 
+/** "Needs quantity", "Needs price" or "Needs quantity and price". */
+export function missingLabel(missing: string[]): string {
+  const parts = ['quantity', 'price'].filter((p) => missing.includes(p));
+  return parts.length ? `Needs ${parts.join(' and ')}` : 'Needs details';
+}
+
 export function logRowView(r: LogRow) {
   const asset = (r.asset_class in MARKETS ? r.asset_class : 'stock') as AssetClass;
   const pnl = num(r.net_pnl);
@@ -109,6 +120,9 @@ export function logRowView(r: LogRow) {
     setup: r.setup_name || '—',
     tags: r.tag_names ?? [],
     status: r.status === 'open' ? 'Open' : 'Closed',
-    open: r.status === 'open'
+    open: r.status === 'open',
+    incomplete: r.incomplete === true,
+    missingLabel: missingLabel(r.missing ?? []),
+    paired: r.paired === true
   };
 }
