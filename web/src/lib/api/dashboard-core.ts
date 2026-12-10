@@ -3,6 +3,7 @@
  * Pure: takes the API client. The app's bound copy is dashboard.ts.
  * Only closed trades with a P&L count; each trade sits on its close day in `time_zone`.
  */
+import type { LogRow } from '#lib/trade/sample-trades.ts';
 import type { Api } from './http.ts';
 
 export type DashboardQuery = {
@@ -69,18 +70,8 @@ export type RiskStats = {
   trade_count_with_risk: number;
 };
 
-/** A row of the trade log (same shape as GET /trades). Only the fields the Dashboard shows are typed. */
-export type RecentTrade = {
-  id: string;
-  symbol?: string | null;
-  asset_class?: string | null;
-  direction?: string | null;
-  status?: string | null;
-  opened_at?: string | null;
-  closed_at?: string | null;
-  net_pnl?: number | null;
-  [key: string]: unknown;
-};
+/** A row of the trade log (same shape as GET /trades), newest first. */
+export type RecentTrade = LogRow;
 
 export type DashboardData = {
   period: { from: string | null; to: string | null; market: string | null; list_id: string | null };

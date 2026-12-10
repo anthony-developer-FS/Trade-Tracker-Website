@@ -2,6 +2,6 @@
 import { api } from './connection.ts';
 import { createDashboardApi } from './dashboard-core.ts';
 
-export type { DashboardData, DashboardQuery, DailyRow, Highlight, MarketStats, RecentTrade, RiskStats } from './dashboard-core.ts';
+export type { DashboardData, DashboardStats, DashboardQuery, DailyRow, Highlight, MarketStats, RecentTrade, RiskStats } from './dashboard-core.ts';
 
 export const getDashboard = createDashboardApi(api).getDashboard;

@@ -49,7 +49,7 @@ export function periodRange(id: PeriodId, today: string): { from?: string; to?: 
   }
 }
 
-export function parseFilters(params: URLSearchParams, today: string): DashboardFilters {
+export function parseFilters(params: { get(name: string): string | null }, today: string): DashboardFilters {
   const raw = params.get('period');
   const period = PERIODS.some((p) => p.id === raw) ? (raw as PeriodId) : DEFAULT_PERIOD;
   const filters: DashboardFilters = { period };

@@ -65,8 +65,9 @@
     };
   });
 
-  // Dashboard, Reports and Journal are added here as those pages are built.
+  // Reports and Journal are added here as those pages are built.
   const appLinks = [
+    { href: '/app/dashboard', label: 'Dashboard' },
     { href: '/app/trades', label: 'Trades' },
     { href: '/app/import', label: 'Import' }
   ];
