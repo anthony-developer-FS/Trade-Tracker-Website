@@ -9,6 +9,7 @@ const lists = createListsApi(api);
 
 export const getLists = lists.getLists;
 export const createList = lists.createList;
+export const updateList = lists.updateList;
 export const deleteList = lists.deleteList;
 export const assignTradesToList = lists.assignTradesToList;
 export const getUsage = lists.getUsage;

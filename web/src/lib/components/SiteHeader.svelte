@@ -125,6 +125,7 @@
                 <strong>{name}</strong>
                 <span class="text-muted">{auth.user?.email ?? ''}</span>
               </div>
+              <a class="dropdown__item" href={resolve('/(app)/app/settings')}>Settings</a>
               <button class="dropdown__item" type="button" disabled={auth.signingOut} onclick={signOut}>Log out</button>
             </div>
           </div>
