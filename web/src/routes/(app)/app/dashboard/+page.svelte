@@ -86,7 +86,7 @@
 
   function change(next: DashboardFilters) {
     const query = filtersToParams(next).toString();
-    goto(resolve('/(app)/app/dashboard') + (query ? `?${query}` : ''), { replaceState: true, noScroll: true });
+    goto(resolve('/(app)/app/dashboard') + (query ? `?${query}` : ''), { replaceState: true });
   }
 
   const net = $derived(data?.stats.net_pnl ?? 0);
