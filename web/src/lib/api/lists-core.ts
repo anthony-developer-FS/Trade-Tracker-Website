@@ -28,6 +28,10 @@ export function createListsApi(api: Api) {
     async createList(input: ListInput): Promise<List> {
       return api.request<List>('POST', '/lists', { json: input });
     },
+    /** Changes a list's name, broker, last four digits or paper flag. */
+    async updateList(id: string, patch: Partial<ListInput>): Promise<List> {
+      return api.request<List>('PATCH', `/lists/${encodeURIComponent(id)}`, { json: patch });
+    },
     /** Deletes the list. Its trades stay (in All trades) with no list. */
     async deleteList(id: string): Promise<{ tradesUnlinked: number }> {
       const data = await api.request<{ trades_unlinked: number }>('DELETE', `/lists/${encodeURIComponent(id)}`);
@@ -66,6 +70,17 @@ function offlineLists() {
       const list: List = { id: `stub-list-${nextId++}`, ...result.value };
       lists.push(list);
       return list;
+    },
+    async updateList(id: string, patch: Partial<ListInput>): Promise<List> {
+      note('updateList');
+      const current = lists.find((l) => l.id === id);
+      if (!current) throw new Error('That list was not found.');
+      const merged = { name: current.name, broker_id: current.broker_id, account_last4: current.account_last4 ?? '', is_paper: current.is_paper, ...patch };
+      const result = validateListInput(merged, lists.filter((l) => l.id !== id));
+      if (!result.ok) throw new Error(Object.values(result.errors)[0] as string);
+      const updated: List = { id, ...result.value };
+      lists = lists.map((l) => (l.id === id ? updated : l));
+      return updated;
     },
     async deleteList(id: string): Promise<{ tradesUnlinked: number }> {
       note('deleteList');
