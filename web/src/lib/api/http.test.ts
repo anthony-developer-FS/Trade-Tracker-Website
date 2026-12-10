@@ -37,11 +37,11 @@ describe('createApi', () => {
     const api = createApi({
       baseUrl: 'https://api.test',
       getToken: async () => 'tok',
-      fetch: fakeFetch(409, { error: 'limit_reached', message: 'Your plan allows 2 accounts.', limit: 'accounts' })
+      fetch: fakeFetch(409, { error: 'limit_reached', message: 'Your plan allows 2 lists.', limit: 'lists' })
     });
-    const error = (await api.request('POST', '/accounts', { json: {} }).catch((e: unknown) => e)) as ApiError;
+    const error = (await api.request('POST', '/lists', { json: {} }).catch((e: unknown) => e)) as ApiError;
     expect(error).toBeInstanceOf(ApiError);
-    expect(error).toMatchObject({ status: 409, code: 'limit_reached', limit: 'accounts', message: 'Your plan allows 2 accounts.' });
+    expect(error).toMatchObject({ status: 409, code: 'limit_reached', limit: 'lists', message: 'Your plan allows 2 lists.' });
   });
 
   test('keeps field messages from invalid_payload', async () => {
@@ -50,7 +50,7 @@ describe('createApi', () => {
       getToken: async () => 'tok',
       fetch: fakeFetch(400, { error: 'invalid_payload', message: 'Bad name.', fields: { name: 'Too long.' } })
     });
-    const error = (await api.request('POST', '/accounts', { json: {} }).catch((e: unknown) => e)) as ApiError;
+    const error = (await api.request('POST', '/lists', { json: {} }).catch((e: unknown) => e)) as ApiError;
     expect(error.fields).toEqual({ name: 'Too long.' });
   });
 

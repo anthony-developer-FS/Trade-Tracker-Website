@@ -19,10 +19,10 @@ export type SavedTrade = {
     multiplier: number | null;
   };
   direction: 'long' | 'short';
-  broker_account_id: string | null;
+  list_id: string | null;
   fills: { id: string; side: 'buy' | 'sell'; executed_at: string; quantity: number; price: number; fees: number }[];
   plan: { stop_price: number | null; target_price: number | null; planned_risk: number | null };
-  organize: { setup_id: string | null; rating: number | null; tags: string[]; trade_list_ids: string[] };
+  organize: { setup_id: string | null; rating: number | null; tags: string[] };
   notes: string;
   screenshots: { id: string; url: string; file_name: string; mime_type: string }[];
 };

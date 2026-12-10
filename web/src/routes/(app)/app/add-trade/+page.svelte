@@ -4,14 +4,14 @@
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
   import { getTrade, submitTrade } from '#lib/api/trades.ts';
-  import { getUsage } from '#lib/api/accounts.ts';
+  import { getUsage } from '#lib/api/lists.ts';
   import { initAddTrade } from '#lib/legacy/addTrade.js';
-  import { initAccountPicker } from '#lib/legacy/accountPicker.js';
+  import { initListPicker } from '#lib/legacy/listPicker.js';
   import { initSetupPicker } from '#lib/legacy/setupPicker.js';
 
   onMount(() => {
-    // The account list loads first so an edited trade's account can be selected.
-    const picker = initAccountPicker(document.getElementById('broker-account')).catch(() => null);
+    // The user's lists load first so an edited trade's list can be selected.
+    const picker = initListPicker(document.getElementById('list')).catch(() => null);
     // Same for setups: the options are real before an edited trade's setup is selected.
     const setups = initSetupPicker(document.getElementById('setup'));
     initAddTrade({
@@ -44,7 +44,7 @@
 
     <!--
       Field names match the database columns (see docs/database/README.md):
-      trades.*, executions.* as fills[n][...], trade_tags, trade_list_items.
+      trades.*, executions.* as fills[n][...], trade_tags.
       Market-specific fields are shown with CSS only (:has), no JS needed.
     -->
     <form class="trade-form" id="trade-form" novalidate>
@@ -99,11 +99,11 @@
               </div>
 
               <div class="field">
-                <label class="field__label" for="broker-account">Account</label>
-                <select class="select" id="broker-account" name="broker_account_id">
-                  <option value="">No account</option>
+                <label class="field__label" for="list">List</label>
+                <select class="select" id="list" name="list_id">
+                  <option value="">No list</option>
                 </select>
-                <span class="field__hint">Optional. A label for comparing accounts. Every trade is always in All accounts.</span>
+                <span class="field__hint">Optional. A label to keep track of different trading strategies. The ‘All trades’ filter on the Trades page will show all trades.</span>
               </div>
 
               <fieldset class="fieldset">
@@ -387,13 +387,6 @@
                 <button class="chip-suggestion" type="button">+ FOMO</button>
               </div>
             </div>
-
-            <fieldset class="fieldset">
-              <legend>Lists</legend>
-              <!-- Filled from the user's lists once the lists API exists. Until then nothing is offered. -->
-              <div class="list-choices" data-list-choices></div>
-              <p class="field__hint list-choices__hint" data-list-usage>Lists are coming soon. Every trade is always in your full trade log.</p>
-            </fieldset>
           </div>
         </section>
 

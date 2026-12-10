@@ -40,7 +40,7 @@ export function initAddTrade(deps) {
   // Plan meters from deps.getUsage() (GET /usage). A null limit means unlimited.
   var usage = {
     trades: { used: 0, limit: null },
-    accounts: { used: 0, limit: null },
+    lists: { used: 0, limit: null },
     screenshots: { used: 0, limit: null }
   };
   var blocked = false; // true at the plan's trade limit (never when editing)
@@ -601,7 +601,7 @@ export function initAddTrade(deps) {
         multiplier: isFuture ? futuresState().multiplier : null
       },
       direction: field('direction').value,
-      broker_account_id: value('broker-account') || null,
+      list_id: value('list') || null,
       fills: fills().map(function (row) {
         function get(key) { return row.querySelector('[name$="[' + key + ']"]').value.trim(); }
         var fill = {
@@ -624,11 +624,7 @@ export function initAddTrade(deps) {
         setup_id: chosenSetup.setup_id,
         setup_name: chosenSetup.setup_name,
         rating: field('rating').value ? Number(field('rating').value) : null,
-        tags: tags.slice(),
-        trade_list_ids: Array.prototype.map.call(
-          form.querySelectorAll('[name="trade_list_ids[]"]:checked'),
-          function (box) { return box.value; }
-        )
+        tags: tags.slice()
       },
       notes: value('notes'),
       intent: intent
@@ -689,10 +685,10 @@ export function initAddTrade(deps) {
   }
 
   function resetForNext() {
-    // "Save and add another" keeps the market, account and direction, clears the rest.
+    // "Save and add another" keeps the market, list and direction, clears the rest.
     var keep = {
       market: field('asset_class').value,
-      account: value('broker-account'),
+      list: value('list'),
       direction: field('direction').value
     };
     form.reset();
@@ -700,7 +696,7 @@ export function initAddTrade(deps) {
     // A suggestion saved with the last trade is now one of the user's own setups.
     if (deps.refreshSetups) deps.refreshSetups().then(syncNewSetup);
     field('asset_class').value = keep.market;
-    document.getElementById('broker-account').value = keep.account;
+    document.getElementById('list').value = keep.list;
     field('direction').value = keep.direction;
 
     while (fills().length > 2) fills().pop().remove();
@@ -791,8 +787,8 @@ export function initAddTrade(deps) {
     // Only an unlisted contract shows the field; for a listed one the table value wins anyway.
     if (inst.asset_class === 'future' && inst.multiplier !== null) setValue('multiplier', inst.multiplier);
     setRadio('direction', trade.direction);
-    var account = document.getElementById('broker-account');
-    if (account && trade.broker_account_id) account.value = trade.broker_account_id;
+    var list = document.getElementById('list');
+    if (list && trade.list_id) list.value = trade.list_id;
 
     fills().forEach(function (row) { row.remove(); });
     trade.fills.forEach(function (f) {
@@ -817,9 +813,6 @@ export function initAddTrade(deps) {
     chipInput.querySelectorAll('.chip').forEach(function (chip) { chip.remove(); });
     tags = [];
     (trade.organize.tags || []).forEach(addTag);
-    form.querySelectorAll('[name="trade_list_ids[]"]').forEach(function (box) {
-      box.checked = (trade.organize.trade_list_ids || []).indexOf(box.value) !== -1;
-    });
     setValue('notes', trade.notes);
 
     var saved = (trade.screenshots || []).length;

@@ -32,7 +32,7 @@ export function previewLines(preview: PairPreview): PreviewView {
 const ERRORS: Record<string, string> = {
   not_open: 'Only open trades can be paired.',
   mixed_instruments: 'These trades are different instruments. Pair trades of the same symbol (and for options the same strike, expiration and call or put).',
-  mixed_accounts: 'These trades are in different accounts. Move them to the same account first.',
+  mixed_lists: 'These trades are in different lists. Move them to the same list first.',
   incomplete_trades: 'Add the missing quantity or price to these trades first, then pair them.',
   already_paired: 'One of these trades was made by an earlier pairing. Unpair it first.',
   nothing_to_close: 'There is nothing to close: pair at least one buy with one sell.',

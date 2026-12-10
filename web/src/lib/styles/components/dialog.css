@@ -1,5 +1,5 @@
 /* =============================================================================
-   Dialog: a small modal form (native <dialog>), used by the account picker.
+   Dialog: a small modal form (native <dialog>), used by the list picker.
    ============================================================================= */
 
 .dialog {
@@ -34,8 +34,8 @@
   gap: var(--space-3);
 }
 
-/* Manage accounts */
-.account-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2, 0.5rem); }
-.account-list__item { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2, 0.5rem); }
-.account-list__name { font-weight: 600; }
-.account-list__confirm { flex-basis: 100%; }
+/* Manage lists */
+.list-manage { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2, 0.5rem); }
+.list-manage__item { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2, 0.5rem); }
+.list-manage__name { font-weight: 600; }
+.list-manage__confirm { flex-basis: 100%; }

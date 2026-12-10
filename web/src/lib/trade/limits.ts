@@ -1,16 +1,16 @@
 /**
- * Plan meters and the label for trades without an account.
+ * Plan meters and the label for trades without a list.
  *
  * The meters read the user's real limits from GET /usage (`Meter`, null limit =
  * unlimited). The FREE_MAX_* numbers are only the offline stand-in's values and
  * fallback messages; the server enforces the real limits.
  */
-export const FREE_MAX_ACCOUNTS = 2;
+export const FREE_MAX_LISTS = 2;
 export const FREE_MAX_TRADES = 150;
 export const FREE_MAX_SCREENSHOTS = 5;
 export const FREE_MAX_SCREENSHOTS_PER_TRADE = 1;
-export const NO_ACCOUNT_LABEL = 'No account';
-export const ALL_ACCOUNTS_LABEL = 'All accounts';
+export const NO_LIST_LABEL = 'No list';
+export const ALL_TRADES_LABEL = 'All trades';
 
 export type Meter = { used: number; limit: number | null };
 

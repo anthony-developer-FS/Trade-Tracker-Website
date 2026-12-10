@@ -5,7 +5,7 @@ const row = (over: Partial<LogRow> = {}): LogRow => ({
   id: 't1', trade_date: '2026-12-02', status: 'closed', direction: 'long', asset_class: 'stock', symbol: 'AAPL',
   underlying_symbol: null, option_type: null, strike: null, expiration_date: null, quantity: 100,
   avg_entry_price: 225, avg_exit_price: 266, net_pnl: 4100, fees: 0, r_multiple: 41, setup_name: null,
-  tag_names: ['Followed plan'], broker_account_id: null, ...over
+  tag_names: ['Followed plan'], list_id: null, ...over
 });
 
 describe('shouldShowSamples', () => {
@@ -74,7 +74,7 @@ describe('rows that need details', () => {
   const base = {
     id: 'x', trade_date: '2026-11-02', status: 'open', direction: 'long', asset_class: 'stock', symbol: 'TSLA', underlying_symbol: null,
     option_type: null, strike: null, expiration_date: null, quantity: null, avg_entry_price: 250, avg_exit_price: null, net_pnl: null,
-    fees: null, r_multiple: null, setup_name: null, tag_names: [], broker_account_id: null
+    fees: null, r_multiple: null, setup_name: null, tag_names: [], list_id: null
   };
 
   test('are flagged with what is missing', () => {

@@ -5,7 +5,7 @@
   import { asset } from '$app/paths';
   import { commitImport, previewImport, suggestMapping } from '#lib/api/imports.ts';
   import { initImport } from '#lib/legacy/import.js';
-  import { initAccountPicker } from '#lib/legacy/accountPicker.js';
+  import { initListPicker } from '#lib/legacy/listPicker.js';
 
   // The spreadsheet reader (SheetJS, self-hosted in static/vendor) is only loaded on this page.
   function loadSheetJs(): Promise<void> {
@@ -20,7 +20,7 @@
   }
 
   onMount(() => {
-    initAccountPicker(document.getElementById('import-account'));
+    initListPicker(document.getElementById('import-list'));
     const controller = new AbortController();
     loadSheetJs()
       .catch((error) => console.error('[TradeLab]', error))
@@ -129,11 +129,11 @@
           <h3 class="card__title" id="settings-title">About this file</h3>
           <div class="stack stack--md">
             <div class="field">
-              <label class="field__label" for="import-account">Account</label>
-              <select class="select" id="import-account" name="broker_account_id" data-setting="broker_account_id">
-                <option value="">No account</option>
+              <label class="field__label" for="import-list">List</label>
+              <select class="select" id="import-list" name="list_id" data-setting="list_id">
+                <option value="">No list</option>
               </select>
-              <span class="field__hint">Optional. Every trade in this file is filed under this account. Every trade is always in All accounts.</span>
+              <span class="field__hint">Optional. Every trade in this file is filed under this list, so you can track a strategy or account on its own. The ‘All trades’ filter on the Trades page will show all trades.</span>
             </div>
 
             <div class="field">
@@ -269,7 +269,7 @@
           <dl class="receipt__lines">
             <div><dt>File</dt><dd data-receipt="file"></dd></div>
             <div><dt>Sheet</dt><dd data-receipt="sheet"></dd></div>
-            <div><dt>Account</dt><dd data-receipt="account"></dd></div>
+            <div><dt>List</dt><dd data-receipt="list"></dd></div>
             <div><dt>Times in</dt><dd data-receipt="timezone"></dd></div>
             <div><dt>Matched columns</dt><dd data-receipt="columns"></dd></div>
             <div data-receipt-row="assumed" hidden><dt>No date</dt><dd data-receipt="assumed"></dd></div>
