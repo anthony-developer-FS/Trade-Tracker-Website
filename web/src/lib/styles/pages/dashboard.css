@@ -64,9 +64,12 @@
 /* Headline tiles */
 .dash-tiles {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  grid-template-columns: repeat(3, 1fr);
   gap: var(--space-4);
 }
+
+@media (max-width: 900px) { .dash-tiles { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 520px) { .dash-tiles { grid-template-columns: 1fr; } }
 
 .dash-tile {
   box-shadow: var(--pop-shadow, none);

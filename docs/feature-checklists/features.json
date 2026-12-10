@@ -281,7 +281,7 @@
       {
        "name": "Dashboard link",
        "desc": "Added to the navigation when the Dashboard page exists.",
-       "status": "planned"
+       "status": "built"
       },
       {
        "name": "Settings in account menu",
@@ -912,42 +912,44 @@
       {
        "name": "Headline stats",
        "desc": "Net P&L, win rate, profit factor, average win and loss, expectancy and average R for the chosen period.",
-       "status": "planned",
-       "note": "Database function get_trade_stats is built."
+       "status": "built",
+       "note": "Built (site); needs backend PR 23 (GET /dashboard)."
       },
       {
        "name": "Best setup and costliest habit",
        "desc": "Two highlight cards: the setup that earns the most and the habit (tag) that costs the most.",
-       "status": "planned",
-       "note": "Shown in the landing page preview. Uses get_performance_breakdown by setup and by tag."
+       "status": "built",
+       "note": "Built (site); needs backend PR 23 (GET /dashboard)."
       },
       {
        "name": "Equity curve",
        "desc": "Cumulative P&L over time.",
-       "status": "planned",
-       "note": "Database function get_daily_pnl is built."
+       "status": "built",
+       "note": "Built (site); needs backend PR 23 (GET /dashboard)."
       },
       {
        "name": "Daily P&L calendar",
-       "desc": "Each day colored by gain or loss.",
-       "status": "planned",
-       "note": "Same function."
+       "desc": "A compact month calendar on the Dashboard: each day colored by gain or loss with a +/- sign, month arrows.",
+       "status": "built",
+       "note": "Built (site; needs backend PR 23). The full Calendar page with weekly totals is a separate planned feature."
       },
       {
        "name": "Period and market filters",
        "desc": "Choose date range, market and list.",
-       "status": "planned"
+       "status": "built",
+       "note": "Built (site); needs backend PR 23 (GET /dashboard)."
       },
       {
        "name": "Recent trades",
        "desc": "The latest few trades with a link to the full log.",
-       "status": "planned"
+       "status": "built",
+       "note": "Built (site); needs backend PR 23 (GET /dashboard)."
       },
       {
        "name": "Per-market view",
        "desc": "Stocks, options, futures and crypto each get their own stats.",
-       "status": "planned",
-       "note": "Landing page: \"Every market, its own view\"."
+       "status": "built",
+       "note": "Built (site); needs backend PR 23 (GET /dashboard)."
       },
       {
        "name": "Compare with previous period",
@@ -958,8 +960,20 @@
       {
        "name": "Planned risk and risk discipline",
        "desc": "Each list gets a starting balance and a planned risk % per trade. The Dashboard shows planned vs actual risk, how many trades went over plan, and average R against the planned risk.",
+       "status": "built",
+       "note": "Needs backend PR 23 and the list risk SQL applied."
+      },
+      {
+       "name": "Drawdown curve",
+       "desc": "A second curve beside the equity curve showing how far below the best point the account was.",
+       "status": "built",
+       "note": "Built (site)."
+      },
+      {
+       "name": "Full Calendar page with weekly totals",
+       "desc": "Its own page with an extra Total column: week 1, week 2 and so on, plus room for more calendar features.",
        "status": "planned",
-       "note": "Option A chosen by John 2026-12-10. Needs a backend change on lists."
+       "note": "Agreed with John 2026-12-10."
       }
      ]
     }
