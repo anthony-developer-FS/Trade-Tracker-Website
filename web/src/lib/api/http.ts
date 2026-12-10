@@ -32,6 +32,8 @@ export type Api = {
   /** False when no API URL is configured; callers then report `not_connected`. */
   connected: boolean;
   request<T = unknown>(method: string, path: string, options?: RequestOptions): Promise<T>;
+  /** GETs a file (an export). Errors become ApiError like request(). Absent in test stand-ins. */
+  download?(path: string): Promise<{ blob: Blob; filename: string }>;
 };
 
 export function createApi(config: {
@@ -82,5 +84,31 @@ export function createApi(config: {
     throw new ApiError(response.status, 'server_error', 'TradeLab had a problem on its side. Try again in a moment.');
   }
 
-  return { connected: base !== '', request };
+  async function download(path: string): Promise<{ blob: Blob; filename: string }> {
+    const token = await config.getToken();
+    if (!token) throw new ApiError(401, 'unauthorized', 'Your session has ended. Log in again to continue.');
+    let response: Response;
+    try {
+      response = await doFetch(base + path, { method: 'GET', headers: { Authorization: `Bearer ${token}` } });
+    } catch {
+      throw new ApiError(0, 'network', 'Could not reach TradeLab. Check your connection and try again.');
+    }
+    if (!response.ok) {
+      let data: Record<string, unknown> | null = null;
+      try {
+        data = JSON.parse(await response.text());
+      } catch {
+        data = null;
+      }
+      if (data && typeof data.error === 'string') {
+        throw new ApiError(response.status, data.error, typeof data.message === 'string' ? data.message : 'Something went wrong. Try again.', data);
+      }
+      if (response.status === 401) throw new ApiError(401, 'unauthorized', 'Your session has ended. Log in again to continue.');
+      throw new ApiError(response.status, 'server_error', 'TradeLab had a problem on its side. Try again in a moment.');
+    }
+    const match = /filename="([^"]+)"/.exec(response.headers.get('content-disposition') ?? '');
+    return { blob: await response.blob(), filename: match?.[1] ?? 'tradelab-export' };
+  }
+
+  return { connected: base !== '', request, download };
 }

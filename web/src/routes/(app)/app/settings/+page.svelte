@@ -3,6 +3,7 @@
   import ProfileSection from '#lib/components/settings/ProfileSection.svelte';
   import ListsSection from '#lib/components/settings/ListsSection.svelte';
   import HelperSection from '#lib/components/settings/HelperSection.svelte';
+  import DataSection from '#lib/components/settings/DataSection.svelte';
   import PlanSection from '#lib/components/settings/PlanSection.svelte';
   import { setupsApi, tagsApi } from '#lib/api/helpers.ts';
   import { SETUP_KIND, TAG_KIND } from '#lib/trade/helpers.ts';
@@ -58,16 +59,7 @@
       />
       <PlanSection />
 
-      <section class="card settings-card" id="data" aria-labelledby="data-title">
-        <header class="card__header">
-          <div>
-            <h2 class="card__title" id="data-title">Data and privacy</h2>
-            <p class="card__subtitle">Download your trades, or delete your account and everything in it.</p>
-          </div>
-          <span class="badge badge--warning">Coming next</span>
-        </header>
-        <p class="text-muted">Export (trades as CSV, everything as JSON) and account deletion are being built and will show up here.</p>
-      </section>
+      <DataSection />
     </div>
   </div>
 </div>
