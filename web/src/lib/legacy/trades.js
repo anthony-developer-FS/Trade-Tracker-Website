@@ -1,17 +1,17 @@
 // @ts-nocheck
 /**
  * Trades page behaviour: real trades from GET /trades (or the sample rows for a brand-new
- * user), account column, account filter, row selection and "Move to account".
+ * user), list column, list filter, row selection and "Move to list".
  * Sample rows show only until the user has a real trade (#lib/trade/sample-trades.ts).
  */
-import { assignTradesToAccount, listAccounts } from '#lib/api/accounts.ts';
+import { assignTradesToList, getLists } from '#lib/api/lists.ts';
 import { dismissSampleTrades, listAllTrades, pairTrades, previewPair, sampleTradesDismissed, unpairTrade } from '#lib/api/trades.ts';
 import { canPairSelection, pairErrorText, previewLines } from '#lib/trade/pairing.ts';
 import { logRowView, logTotals, marketCounts, shouldShowSamples } from '#lib/trade/sample-trades.ts';
 import { formatMoney } from '#lib/trade/format.ts';
-import { movedMessage } from '#lib/trade/accounts.ts';
-import { NO_ACCOUNT_LABEL } from '#lib/trade/limits.ts';
-import { chooseAccountDialog } from '#lib/legacy/accountPicker.js';
+import { movedMessage } from '#lib/trade/lists.ts';
+import { NO_LIST_LABEL } from '#lib/trade/limits.ts';
+import { chooseListDialog } from '#lib/legacy/listPicker.js';
 
 export function initTrades() {
   var tbody = document.querySelector('[data-trade-rows]');
@@ -20,40 +20,40 @@ export function initTrades() {
   var bulkBar = document.querySelector('[data-bulk-bar]');
   var countBox = document.querySelector('[data-selected-count]');
   var selectAll = document.querySelector('[data-select-all]');
-  var filter = document.getElementById('filter-account');
+  var filter = document.getElementById('filter-list');
   var pageAlert = document.querySelector('[data-page-alert]');
 
-  var accounts = [];
-  var assignment = {}; // trade id -> account id (absent = no account)
+  var lists = [];
+  var assignment = {}; // trade id -> list id (absent = no list)
   var needsOnly = false; // the "Show only these" toggle for trades that need details
 
   function rows() {
     return Array.prototype.slice.call(tbody.querySelectorAll('tr[data-trade-id]'));
   }
 
-  function accountName(id) {
-    var found = accounts.filter(function (a) { return a.id === id; })[0];
+  function listName(id) {
+    var found = lists.filter(function (a) { return a.id === id; })[0];
     return found ? found.name : null;
   }
 
-  function renderAccountCells() {
+  function renderListCells() {
     rows().forEach(function (row) {
-      var cell = row.querySelector('[data-field="account"]');
+      var cell = row.querySelector('[data-field="list"]');
       if (!cell) return;
-      var name = accountName(assignment[row.dataset.tradeId]);
+      var name = listName(assignment[row.dataset.tradeId]);
       cell.innerHTML = '';
       var span = document.createElement('span');
       span.className = name ? 'badge' : 'text-muted';
-      span.textContent = name || NO_ACCOUNT_LABEL;
+      span.textContent = name || NO_LIST_LABEL;
       cell.appendChild(span);
     });
   }
 
   function renderFilter() {
     var current = filter.value;
-    filter.options[1].textContent = NO_ACCOUNT_LABEL;
+    filter.options[1].textContent = NO_LIST_LABEL;
     while (filter.options.length > 2) filter.remove(2);
-    accounts.forEach(function (a) {
+    lists.forEach(function (a) {
       var option = document.createElement('option');
       option.value = a.id;
       option.textContent = a.name;
@@ -126,24 +126,24 @@ export function initTrades() {
   // The form's Clear button resets the select without a change event.
   if (filter.form) filter.form.addEventListener('reset', function () { setTimeout(applyFilter); });
 
-  var moveButton = document.querySelector('[data-action="move-to-account"]');
+  var moveButton = document.querySelector('[data-action="move-to-list"]');
   if (moveButton) {
     moveButton.addEventListener('click', function () {
       var ids = selectedIds();
       if (!ids.length) return;
-      chooseAccountDialog('Move ' + ids.length + (ids.length === 1 ? ' trade' : ' trades') + ' to an account').then(function (choice) {
-        // The dialog may have created an account even if the move was cancelled.
-        return listAccounts().then(function (list) {
-          accounts = list;
+      chooseListDialog('Move ' + ids.length + (ids.length === 1 ? ' trade' : ' trades') + ' to a list').then(function (choice) {
+        // The dialog may have created a list even if the move was cancelled.
+        return getLists().then(function (list) {
+          lists = list;
           renderFilter();
-          if (!choice) { renderAccountCells(); return; }
-          return assignTradesToAccount(ids, choice.accountId).then(function () {
+          if (!choice) { renderListCells(); return; }
+          return assignTradesToList(ids, choice.listId).then(function () {
             ids.forEach(function (id) {
-              if (choice.accountId) assignment[id] = choice.accountId; else delete assignment[id];
+              if (choice.listId) assignment[id] = choice.listId; else delete assignment[id];
             });
-            renderAccountCells();
+            renderListCells();
             applyFilter();
-            say(movedMessage(ids.length, accountName(choice.accountId)));
+            say(movedMessage(ids.length, listName(choice.listId)));
           });
         });
       }).catch(function (error) {
@@ -152,10 +152,10 @@ export function initTrades() {
     });
   }
 
-  listAccounts().then(function (list) {
-    accounts = list;
+  getLists().then(function (list) {
+    lists = list;
     renderFilter();
-    renderAccountCells();
+    renderListCells();
     updateSelection();
   });
 
@@ -245,7 +245,7 @@ export function initTrades() {
     assignment = {};
     list.forEach(function (data) {
       tbody.appendChild(buildRow(data));
-      if (data.broker_account_id) assignment[data.id] = data.broker_account_id;
+      if (data.list_id) assignment[data.id] = data.list_id;
     });
 
     var t = logTotals(list);
@@ -281,7 +281,7 @@ export function initTrades() {
     if (!needs) needsOnly = false;
     syncNeedsToggle();
 
-    renderAccountCells();
+    renderListCells();
     applyFilter();
     settle('real');
   }

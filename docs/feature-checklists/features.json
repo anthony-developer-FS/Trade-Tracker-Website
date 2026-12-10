@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "TradeLab Feature Checklists",
-    "asOf": "2026-12-05",
+    "asOf": "2026-12-10",
     "basis": "develop branches of Trade-Tracker-Website (web/) and tradelab-backend, plus the test environment at test.trade-lab.net",
     "statuses": [
       {
@@ -298,7 +298,7 @@
       "name": "Trade log",
       "route": "/app/trades",
       "group": "Core pages",
-      "purpose": "Every trade across every account, with filters, totals and bulk actions. The page is fully designed; it currently shows sample trades until the server connection is built.",
+      "purpose": "Every trade you have logged, across every list, with filters, totals and bulk actions. The page is fully designed; it currently shows sample trades until the server connection is built.",
       "sections": [
         {
           "title": "Page and navigation",
@@ -332,7 +332,7 @@
             },
             {
               "name": "Pair trades",
-              "desc": "Select two or more open trades of the same instrument and account and choose \"Pair trade\". A preview shows total bought and sold, what stays open and the P&L; confirming replaces them with one closed trade. A paired trade can be unpaired.",
+              "desc": "Select two or more open trades of the same instrument and list and choose \"Pair trade\". A preview shows total bought and sold, what stays open and the P&L; confirming replaces them with one closed trade. A paired trade can be unpaired.",
               "status": "ui",
               "note": "Backend built (POST /trades/pair with preview and commit, POST /trades/:id/unpair), waiting on merge. Front end built; works once the backend is merged and live. Red flag for a group that does not balance is shown as red text in the Pair preview for now."
             }
@@ -347,10 +347,10 @@
               "status": "ui"
             },
             {
-              "name": "List, Account and Setup filters",
-              "desc": "Narrow the log to one list, account or setup. The Account filter includes Main (trades with no account).",
+              "name": "List and Setup filters",
+              "desc": "Narrow the log to one list or setup. The List filter reads \"All trades\" for everything and \"No list\" for trades that are not in a list.",
               "status": "ui",
-              "note": "List options are sample values. The Setup filter lists your real saved setups (not wired to the sample rows yet). The Account filter works on the loaded rows."
+              "note": "Renamed from Account on 2026-12-10 (the old placeholder List filter was removed). The List filter works on the loaded rows; the sample rows are not in any list. The Setup filter lists your real saved setups (not wired to the sample rows yet)."
             },
             {
               "name": "Status filter",
@@ -395,10 +395,10 @@
               "note": "Ten sample rows. The trade_log database view that will feed it is already built."
             },
             {
-              "name": "Account column",
-              "desc": "Shows the account each trade is filed under, or Main when it has none.",
+              "name": "List column",
+              "desc": "Shows the list each trade is filed under, or \"No list\" when it has none.",
               "status": "ui",
-              "note": "Sample rows. Untagged trades show \"No account\"."
+              "note": "Sample rows. Trades in no list show \"No list\"."
             },
             {
               "name": "Sort by column",
@@ -413,15 +413,15 @@
             },
             {
               "name": "Row selection and bulk bar",
-              "desc": "Select rows (or all on the page) to reveal Move to account, Add to list, Add tag and Delete, with a live count.",
+              "desc": "Select rows (or all on the page) to reveal Move to list, Add tag and Delete, with a live count.",
               "status": "ui",
-              "note": "Selection and the count work. Only Move to account does something so far."
+              "note": "Selection and the count work. Only Move to list does something so far. The old \"Add to list\" button was removed on 2026-12-10 (Move to list replaces it)."
             },
             {
-              "name": "Move to account",
-              "desc": "Bulk action: file the selected trades under an account, or back to Main. The picker can create an account on the spot. Confirms with \"N trades moved to X.\"",
+              "name": "Move to list",
+              "desc": "Bulk action: file the selected trades in a list, or take them out of any list. The picker can create a list on the spot. Confirms with \"N trades moved to X.\"",
               "status": "ui",
-              "note": "Calls POST /accounts/assign (one account per trade; No account takes it out of any account). Connected to the TradeLab API; it goes live once the site is given the API address (PUBLIC_API_URL). The rows are still samples, so the server ignores their ids."
+              "note": "Calls POST /lists/assign (one list per trade; No list takes it out of any list). Connected to the TradeLab API; it goes live once the site is given the API address (PUBLIC_API_URL). The rows are still samples, so the server ignores their ids."
             },
             {
               "name": "Bulk delete",
@@ -430,9 +430,10 @@
               "note": "Backend DELETE /trades/:id is built; the button is not wired to it yet."
             },
             {
-              "name": "Bulk add to list / tag",
-              "desc": "Put the selected trades in a list or give them a tag in one step.",
-              "status": "planned"
+              "name": "Bulk add tag",
+              "desc": "Give the selected trades a tag in one step.",
+              "status": "planned",
+              "note": "Bulk add to list is now Move to list (above)."
             },
             {
               "name": "Empty states",
@@ -518,20 +519,20 @@
               "status": "built"
             },
             {
-              "name": "Account",
-              "desc": "Optional. Which account (a broker or a strategy) the trade is filed under. With none, the trade shows as Main.",
+              "name": "List",
+              "desc": "Optional. The list the trade is filed under, a label to keep track of different trading strategies (or a brokerage account). With none, the trade shows as \"No list\" and still appears under \"All trades\" on the Trades page.",
               "status": "built",
-              "note": "Real account list from GET /accounts. Connected to the TradeLab API; it goes live once the site is given the API address (PUBLIC_API_URL). Trades with no account show as \"No account\"; every trade is always in All accounts. One account per trade."
+              "note": "Real lists from GET /lists. Renamed from Account on 2026-12-10 (same behavior). Connected to the TradeLab API; it goes live once the site is given the API address (PUBLIC_API_URL). One list per trade."
             },
             {
-              "name": "Add an account from the form",
-              "desc": "\"+ Add an account\" opens a small form: name (up to 60 characters, unique), broker, optional last 4 digits, paper flag. The new account is selected. Shared with Import and Trades.",
+              "name": "Add a list from the form",
+              "desc": "\"+ Add a list\" opens a small form: name (up to 60 characters, unique), broker, optional last 4 digits, paper flag. The new list is selected. Shared with Import and Trades.",
               "status": "built",
-              "note": "POST /accounts. Server field errors (bad name, duplicate name) show next to the field. Connected to the TradeLab API; it goes live once the site is given the API address (PUBLIC_API_URL)."
+              "note": "POST /lists. Server field errors (bad name, duplicate name) show next to the field. Connected to the TradeLab API; it goes live once the site is given the API address (PUBLIC_API_URL)."
             },
             {
-              "name": "Account limit",
-              "desc": "Free plan: 2 accounts. At the limit the option reads \"Account limit reached (2 of 2 accounts used)\" and is disabled.",
+              "name": "List limit",
+              "desc": "Free plan: 2 lists. At the limit the option reads \"List limit reached (2 of 2 lists used)\" and is disabled.",
               "status": "built",
               "note": "Limit read from GET /usage (null = unlimited); the server enforces it."
             },
@@ -548,10 +549,10 @@
               "note": "Changed Dec 5 (PRs Trade-Tracker-Website#29, TradeLab-Backend#14). Backend futures_specs widened to the same 84 roots; for a listed root the server always uses its own value."
             },
             {
-              "name": "Manage and delete accounts",
-              "desc": "\"Manage accounts…\" in the account picker lists accounts with Delete. The warning says the trades stay in All accounts (shown as No account) and only that account's separate performance and stats are lost. No archiving.",
+              "name": "Manage and delete lists",
+              "desc": "\"Manage lists…\" in the list picker shows each list with Delete. The warning says the trades stay in All trades (shown as No list) and only that list's separate performance and stats are lost. No archiving.",
               "status": "built",
-              "note": "DELETE /accounts/:id. Connected to the TradeLab API; it goes live once the site is given the API address (PUBLIC_API_URL)."
+              "note": "DELETE /lists/:id. Connected to the TradeLab API; it goes live once the site is given the API address (PUBLIC_API_URL)."
             }
           ]
         },
@@ -596,10 +597,10 @@
               "note": "Suggestions are sample values."
             },
             {
-              "name": "Lists",
-              "desc": "Put the trade in up to 2 of the user's lists. A trade always stays in the full log.",
-              "status": "ui",
-              "note": "The placeholder Schwab and Fidelity lists are gone; the page says \"Lists are coming soon.\""
+              "name": "Old placeholder Lists box",
+              "desc": "A box of list checkboxes (up to 2) that did nothing.",
+              "status": "removed",
+              "note": "Removed 2026-12-10, together with its backend tables (trade_lists, trade_list_items). The working feature is List (Account renamed to List), above."
             },
             {
               "name": "Notes",
@@ -649,7 +650,7 @@
             },
             {
               "name": "Save and add another",
-              "desc": "Saves, then clears the form but keeps market, account and date for fast entry.",
+              "desc": "Saves, then clears the form but keeps market, list and date for fast entry.",
               "status": "built",
               "note": "Same save as above, then the form resets."
             },
@@ -671,11 +672,12 @@
             },
             {
               "name": "Create list from the form",
-              "desc": "Add a new list without leaving the page (accounts and setups are done).",
-              "status": "later"
+              "desc": "Add a new list without leaving the page.",
+              "status": "built",
+              "note": "Done: it is the \"+ Add a list\" option in the List field (see Add a list from the form)."
             },
             {
-              "name": "Remember last market, account and fees",
+              "name": "Remember last market, list and fees",
               "desc": "Sensible defaults for the next trade.",
               "status": "later"
             }
@@ -735,9 +737,9 @@
             },
             {
               "name": "About this file",
-              "desc": "Account, where the file came from (7 brokers or \"not sure\"), the time zone of the times in the sheet, and how text dates are written (month first, day first, year first or work it out).",
+              "desc": "List, where the file came from (7 brokers or \"not sure\"), the time zone of the times in the sheet, and how text dates are written (month first, day first, year first or work it out).",
               "status": "ui",
-              "note": "Account picker uses the real accounts (and can create or delete one). \"Where is it from?\" is sent as the broker; \"not sure\" is sent as Other."
+              "note": "List picker uses the real lists (and can create or delete one). \"Where is it from?\" is sent as the broker; \"not sure\" is sent as Other."
             },
             {
               "name": "Starter sheet download",
@@ -819,7 +821,7 @@
           "features": [
             {
               "name": "Receipt",
-              "desc": "Summary of rows, file, sheet, account, time zone and matched columns.",
+              "desc": "Summary of rows, file, sheet, list, time zone and matched columns.",
               "status": "built"
             },
             {
@@ -853,7 +855,7 @@
             },
             {
               "name": "Overlap review after import",
-              "desc": "After saving, lists imported trades that overlap a trade typed by hand (same symbol, account and time) so the user can check for double entries. Nothing is merged automatically.",
+              "desc": "After saving, lists imported trades that overlap a trade typed by hand (same symbol, list and time) so the user can check for double entries. Nothing is merged automatically.",
               "status": "removed",
               "note": "Dropped by John on 2026-12-03: comparing imports with hand-typed trades would block real trades that only look alike. Duplicates are caught by the server per fill instead."
             }
@@ -927,7 +929,7 @@
             },
             {
               "name": "Period and market filters",
-              "desc": "Choose date range, market, list and account.",
+              "desc": "Choose date range, market and list.",
               "status": "planned"
             },
             {
@@ -979,15 +981,15 @@
               "status": "planned"
             },
             {
-              "name": "By account and list",
-              "desc": "Compare accounts or groups of trades.",
+              "name": "By list",
+              "desc": "Compare the performance of each list side by side, for example one list per strategy.",
               "status": "planned"
             },
             {
               "name": "Filter every chart by list",
-              "desc": "Pick a trade list such as \"Schwab options\" or \"Day trades\" and every chart follows.",
+              "desc": "Pick a list such as \"Breakouts\" or \"Schwab IRA\" and every chart follows.",
               "status": "planned",
-              "note": "Landing page promise. The analytics functions already take a list filter."
+              "note": "Landing page promise. The analytics functions take a list filter (p_list_id) since 2026-12-10."
             },
             {
               "name": "R-multiples and expectancy",
@@ -1088,18 +1090,13 @@
               "note": "profiles table has timezone."
             },
             {
-              "name": "Broker accounts",
-              "desc": "Add, rename and archive accounts.",
+              "name": "Lists",
+              "desc": "Add, rename and delete lists. A list tracks one strategy or brokerage account (2 on every plan today).",
               "status": "planned"
             },
             {
               "name": "Setups and tags",
               "desc": "Manage the play names and tags used on trades.",
-              "status": "planned"
-            },
-            {
-              "name": "Trade lists",
-              "desc": "Create and rename lists (2 on every plan today).",
               "status": "planned"
             },
             {

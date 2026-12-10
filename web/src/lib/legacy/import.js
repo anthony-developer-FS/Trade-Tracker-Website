@@ -750,7 +750,7 @@ export function initImport(deps) {
 
   function currentSettings() {
     return {
-      broker_account_id: $('#import-account').value || null,
+      list_id: $('#import-list').value || null,
       broker_hint: $('#import-broker').value || null,
       time_zone: el.timezone.value || null,
       date_order: $('#import-date-order').value || 'auto'
@@ -966,7 +966,7 @@ export function initImport(deps) {
         broker_hint: settings.broker_hint || 'other' // the server needs a broker id; 'other' is the generic one
       },
       settings: {
-        broker_account_id: settings.broker_account_id,
+        list_id: settings.list_id,
         date_order: settings.date_order,
         keep_original_file: keepFile
       },
@@ -1416,13 +1416,13 @@ export function initImport(deps) {
     $('[data-incomplete-count]').textContent = counts.incomplete.toLocaleString();
     $('#import-incomplete').checked = false;
     var importable = importableCount();
-    var accountSelect = $('#import-account');
+    var listSelect = $('#import-list');
 
     $('[data-receipt="rows"]').textContent = importable.toLocaleString();
     $('[data-send-count]').textContent = importable.toLocaleString();
     $('[data-receipt="file"]').textContent = state.file.name;
     $('[data-receipt="sheet"]').textContent = state.sheetName;
-    $('[data-receipt="account"]').textContent = accountSelect.options[accountSelect.selectedIndex].text;
+    $('[data-receipt="list"]').textContent = listSelect.options[listSelect.selectedIndex].text;
     $('[data-receipt="timezone"]').textContent = settings.time_zone || 'Your time zone';
     $('[data-receipt="columns"]').textContent = Object.keys(state.mapping).length + ' of ' + state.headers.length;
     var assumedRow = $('[data-receipt-row="assumed"]');

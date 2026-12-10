@@ -88,7 +88,7 @@
   points={[
     'Import trades from your broker or add them by hand, fill by fill.',
     'Win rate, profit factor and expectancy by setup, tag, weekday and hour.',
-    'Up to two named lists to track accounts or strategies separately.'
+    'Up to two trade lists, each tracked on its own so you can analyze the performance of a strategy or account separately.'
   ]}
 >
   <div class="auth__intro">

@@ -34,7 +34,7 @@
  *     multiplier: number | null             // futures only: dollars per 1.0 point, chosen by the user; null otherwise
  *   },
  *   direction: 'long' | 'short',
- *   broker_account_id: string | null,   // null = no account (the trade is still in All accounts)
+ *   list_id: string | null,   // null = no list (the trade is still in All trades)
  *   fills: [{
  *     id?: string,                          // editing: keep to update in place; a fill left out is removed
  *     side: 'buy' | 'sell',
@@ -45,8 +45,7 @@
  *   organize: {
  *     setup_id: string | null,
  *     rating: 1..5 | null,
- *     tags: string[],
- *     trade_list_ids: string[]
+ *     tags: string[]
  *   },
  *   notes: string,
  *   intent: 'save' | 'save-and-new'
@@ -68,7 +67,7 @@
  *     broker_hint: string | null      // what the user picked ('schwab', ...), never a guess
  *   },
  *   settings: {
- *     broker_account_id: string | null,
+ *     list_id: string | null,
  *     date_order: 'auto' | 'mdy' | 'dmy' | 'ymd',   // how to read text dates like 03/04/2026
  *     keep_original_file: boolean
  *   },

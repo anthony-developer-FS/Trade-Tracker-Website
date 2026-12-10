@@ -67,8 +67,8 @@
           </li>
           <li class="feature">
             <span class="feature__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M4 6h10M4 12h16M4 18h12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
-            <h3 class="feature__title">Lists for each account or strategy</h3>
-            <p class="feature__text">Name your own lists, like "Schwab options" or "Day trades", and filter every chart by them.</p>
+            <h3 class="feature__title">Lists to track each strategy or account</h3>
+            <p class="feature__text">File each trade in a list, like "Breakouts" or "Schwab IRA", then analyze the performance of each list on its own. The Free plan includes two lists.</p>
           </li>
           <li class="feature">
             <span class="feature__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M4 20V11M10 20V5M16 20v-7M22 20H2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>

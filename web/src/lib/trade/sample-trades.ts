@@ -27,7 +27,7 @@ export type LogRow = {
   r_multiple: number | string | null;
   setup_name: string | null;
   tag_names: string[] | null;
-  broker_account_id: string | null;
+  list_id: string | null;
   /** Imported without a quantity and/or price: an open trade that needs details. */
   incomplete?: boolean;
   missing?: string[] | null;

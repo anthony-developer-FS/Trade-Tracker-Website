@@ -1,9 +1,9 @@
 import { describe, expect, test } from 'vitest';
-import { FREE_MAX_TRADES, NO_ACCOUNT_LABEL, isAtLimit, limitMessage, meterFull, meterText, usageText } from './limits';
+import { FREE_MAX_TRADES, NO_LIST_LABEL, isAtLimit, limitMessage, meterFull, meterText, usageText } from './limits';
 
 describe('limits', () => {
   test('usageText says how much of a limit is used', () => {
-    expect(usageText(2, 2, 'accounts')).toBe('2 of 2 accounts used');
+    expect(usageText(2, 2, 'lists')).toBe('2 of 2 lists used');
   });
 
   test('meterText reads a server meter, and a null limit is unlimited', () => {
@@ -17,8 +17,8 @@ describe('limits', () => {
     expect(meterFull({ used: 999, limit: null })).toBe(false);
   });
 
-  test('trades without an account are labelled No account', () => {
-    expect(NO_ACCOUNT_LABEL).toBe('No account');
+  test('trades without a list are labelled No list', () => {
+    expect(NO_LIST_LABEL).toBe('No list');
   });
 
   test('isAtLimit is true at the limit and false just below it', () => {
