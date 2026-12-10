@@ -106,3 +106,22 @@ describe('pairing', () => {
     expect(request).toHaveBeenCalledWith('POST', '/trades/t%201/unpair');
   });
 });
+
+describe('trade log page and bulk actions', () => {
+  test('listLogPage sends the query and returns the page', async () => {
+    const { api, request } = fakeApi({ trades: [], total: 0 });
+    await createTradesApi(api).listLogPage({ limit: '25', offset: '0', q: 'es mini' });
+    expect(request).toHaveBeenCalledWith('GET', '/trades?limit=25&offset=0&q=es%20mini');
+  });
+  test('listLogPage is null without an API', async () => {
+    const api = { connected: false, request: vi.fn() } as unknown as Api;
+    expect(await createTradesApi(api).listLogPage({})).toBeNull();
+  });
+  test('bulk delete and bulk tag post the ids', async () => {
+    const { api, request } = fakeApi({ status: 'ok' });
+    await createTradesApi(api).bulkDeleteTrades(['a', 'b']);
+    expect(request).toHaveBeenCalledWith('POST', '/trades/bulk-delete', { json: { trade_ids: ['a', 'b'] } });
+    await createTradesApi(api).bulkTagTrades(['a'], 'FOMO');
+    expect(request).toHaveBeenCalledWith('POST', '/trades/bulk-tag', { json: { trade_ids: ['a'], tag: 'FOMO' } });
+  });
+});

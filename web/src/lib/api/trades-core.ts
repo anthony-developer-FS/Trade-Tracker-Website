@@ -66,6 +66,22 @@ export function createTradesApi(api: Api) {
       return api.request<TradePage>('GET', `/trades?${params.toString().replace(/\+/g, '%20')}`);
     },
 
+    /** GET /trades in page mode: one numbered page with the total, the totals strip and the market tab counts. Null without an API. */
+    async listLogPage(query: Record<string, string>): Promise<LogPage | null> {
+      if (!api.connected) return null;
+      return api.request<LogPage>('GET', `/trades?${new URLSearchParams(query).toString().replace(/\+/g, '%20')}`);
+    },
+
+    /** POST /trades/bulk-delete: permanent. 409 conflict when one of the trades was made by pairing. */
+    async bulkDeleteTrades(tradeIds: string[]): Promise<{ status: 'ok'; deleted: number }> {
+      return api.request('POST', '/trades/bulk-delete', { json: { trade_ids: tradeIds } });
+    },
+
+    /** POST /trades/bulk-tag: adds one tag (created on first use) to every listed trade. */
+    async bulkTagTrades(tradeIds: string[], tag: string): Promise<{ status: 'ok'; tagged: number }> {
+      return api.request('POST', '/trades/bulk-tag', { json: { trade_ids: tradeIds, tag } });
+    },
+
     /**
      * GET /me/sample-trades: true once the Trade log's sample rows are gone for good for this user
      * (first real trade, or Clear samples). Stored on the server, so it holds in every browser.
@@ -114,6 +130,10 @@ export function createTradesApi(api: Api) {
 /** One row of GET /trades (the trade_log view). Numbers may arrive as numeric strings. */
 export type TradeLogRow = Record<string, unknown> & { id: string };
 export type TradePage = { trades: TradeLogRow[]; next_cursor: string | null; incomplete_count?: number };
+
+/** The server's totals strip for the current filters. */
+export type ServerTotals = { count: number; net_pnl: number; wins: number; losses: number; win_rate: number | null; profit_factor: number | null; fees: number };
+export type LogPage = TradePage & { total: number; totals: ServerTotals; market_counts: Record<string, number> };
 
 /** POST /trades/pair with mode 'preview': what pairing would do, or why it can't. Nothing is saved. */
 export type PairPreview =

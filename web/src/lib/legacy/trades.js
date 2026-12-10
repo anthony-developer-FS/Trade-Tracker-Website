@@ -1,17 +1,24 @@
 // @ts-nocheck
 /**
- * Trades page behaviour: real trades from GET /trades (or the sample rows for a brand-new
- * user), list column, list filter, row selection and "Move to list".
+ * Trades page behaviour. The server does the work: every filter, sort and page is a request to GET /trades
+ * (page mode), and the totals strip, market tab counts and "needs details" count come back with it.
+ * The state lives in the web address (#lib/trade/log-query.ts), so refresh, back and shared links work.
+ * With nothing chosen, no dates and no filters apply, so every trade shows.
  * Sample rows show only until the user has a real trade (#lib/trade/sample-trades.ts).
  */
 import { assignTradesToList, getLists } from '#lib/api/lists.ts';
-import { dismissSampleTrades, listAllTrades, pairTrades, previewPair, sampleTradesDismissed, unpairTrade } from '#lib/api/trades.ts';
+import { bulkDeleteTrades, bulkTagTrades, dismissSampleTrades, listLogPage, pairTrades, previewPair, sampleTradesDismissed, unpairTrade } from '#lib/api/trades.ts';
 import { canPairSelection, pairErrorText, previewLines } from '#lib/trade/pairing.ts';
-import { logRowView, logTotals, marketCounts, shouldShowSamples } from '#lib/trade/sample-trades.ts';
+import { logRowView, shouldShowSamples } from '#lib/trade/sample-trades.ts';
 import { formatMoney } from '#lib/trade/format.ts';
 import { movedMessage } from '#lib/trade/lists.ts';
 import { NO_LIST_LABEL } from '#lib/trade/limits.ts';
+import {
+  DEFAULT_STATE, bulkDeleteText, deletedMessage, hasFilters, logStateToSearch, nextSort, pageCount, pageItems, parseLogState, rangeLabel,
+  taggedMessage, toApiQuery
+} from '#lib/trade/log-query.ts';
 import { chooseListDialog } from '#lib/legacy/listPicker.js';
+import { initSetupFilter } from '#lib/legacy/setupPicker.js';
 
 export function initTrades() {
   var tbody = document.querySelector('[data-trade-rows]');
@@ -20,12 +27,20 @@ export function initTrades() {
   var bulkBar = document.querySelector('[data-bulk-bar]');
   var countBox = document.querySelector('[data-selected-count]');
   var selectAll = document.querySelector('[data-select-all]');
+  var form = document.getElementById('trade-filters');
+  var searchBox = document.getElementById('filter-search');
   var filter = document.getElementById('filter-list');
+  var setupFilter = document.getElementById('filter-setup');
+  var statusFilter = document.getElementById('filter-status');
+  var fromBox = document.getElementById('filter-from');
+  var toBox = document.getElementById('filter-to');
+  var pageSizeBox = document.querySelector('[data-page-size]');
   var pageAlert = document.querySelector('[data-page-alert]');
 
   var lists = [];
   var assignment = {}; // trade id -> list id (absent = no list)
-  var needsOnly = false; // the "Show only these" toggle for trades that need details
+  var state = parseLogState(new URLSearchParams(window.location.search));
+  var loadCounter = 0; // so a slow answer to an old request never overwrites a newer one
 
   function rows() {
     return Array.prototype.slice.call(tbody.querySelectorAll('tr[data-trade-id]'));
@@ -50,7 +65,6 @@ export function initTrades() {
   }
 
   function renderFilter() {
-    var current = filter.value;
     filter.options[1].textContent = NO_LIST_LABEL;
     while (filter.options.length > 2) filter.remove(2);
     lists.forEach(function (a) {
@@ -59,21 +73,47 @@ export function initTrades() {
       option.textContent = a.name;
       filter.appendChild(option);
     });
-    filter.value = current && Array.prototype.some.call(filter.options, function (o) { return o.value === current; }) ? current : '';
+    filter.value = state.listId;
+    if (filter.value !== state.listId) filter.value = '';
   }
 
-  function applyFilter() {
-    var chosen = filter.value;
-    rows().forEach(function (row) {
-      var id = assignment[row.dataset.tradeId] || null;
-      row.hidden = chosen === '__none' ? id !== null : chosen !== '' ? id !== chosen : false;
-      if (needsOnly && row.dataset.incomplete !== 'true') row.hidden = true;
-      if (row.hidden) {
-        var box = row.querySelector('input[name="trade_ids[]"]');
-        if (box) box.checked = false;
-      }
+  /** Puts the state into the form boxes, tabs, sort arrows and page size. */
+  function syncControls() {
+    searchBox.value = state.q;
+    filter.value = state.listId;
+    setupFilter.value = state.setupId;
+    statusFilter.value = state.status;
+    fromBox.value = state.from;
+    toBox.value = state.to;
+    if (pageSizeBox) pageSizeBox.value = String(state.size);
+    document.querySelectorAll('[data-market-tab]').forEach(function (tab) {
+      var key = tab.dataset.marketTab === 'all' ? '' : tab.dataset.marketTab;
+      if (key === state.market) tab.setAttribute('aria-current', 'page'); else tab.removeAttribute('aria-current');
     });
-    updateSelection();
+    document.querySelectorAll('[data-sort-th]').forEach(function (th) {
+      th.setAttribute('aria-sort', th.dataset.sortTh === state.sort ? (state.dir === 'asc' ? 'ascending' : 'descending') : 'none');
+    });
+    syncNeedsToggle();
+  }
+
+  function readForm() {
+    state.q = searchBox.value.trim();
+    state.listId = filter.value;
+    state.setupId = setupFilter.value;
+    state.status = statusFilter.value;
+    state.from = fromBox.value;
+    state.to = toBox.value;
+  }
+
+  /** Writes the state to the address bar (a new history entry, so Back works) and loads it. */
+  function go(replace) {
+    var search = logStateToSearch(state);
+    var url = window.location.pathname + (search ? '?' + search : '');
+    if (url !== window.location.pathname + window.location.search) {
+      window.history[replace ? 'replaceState' : 'pushState'](null, '', url);
+    }
+    syncControls();
+    return load();
   }
 
   function selectedIds() {
@@ -95,7 +135,7 @@ export function initTrades() {
       unpairButton.hidden = !(only && only.dataset.paired === 'true');
     }
     if (selectAll) {
-      var visible = rows().filter(function (r) { return !r.hidden; });
+      var visible = rows();
       selectAll.checked = visible.length > 0 && ids.length === visible.length;
     }
   }
@@ -116,15 +156,75 @@ export function initTrades() {
     selectAll.addEventListener('change', function () {
       rows().forEach(function (row) {
         var box = row.querySelector('input[name="trade_ids[]"]');
-        if (box) box.checked = selectAll.checked && !row.hidden;
+        if (box) box.checked = selectAll.checked;
       });
       updateSelection();
     });
   }
 
-  filter.addEventListener('change', applyFilter);
-  // The form's Clear button resets the select without a change event.
-  if (filter.form) filter.form.addEventListener('reset', function () { setTimeout(applyFilter); });
+  /* Filters, tabs, sort and pages: each one changes the state and asks the server again. ---------- */
+
+  form.addEventListener('submit', function (event) {
+    event.preventDefault();
+    readForm();
+    state.page = 1;
+    go();
+  });
+  [filter, setupFilter, statusFilter].forEach(function (select) {
+    select.addEventListener('change', function () { readForm(); state.page = 1; go(); });
+  });
+  document.querySelectorAll('[data-action="clear-filters"]').forEach(function (button) {
+    button.addEventListener('click', function () {
+      state = Object.assign({}, DEFAULT_STATE, { market: state.market, sort: state.sort, dir: state.dir, size: state.size });
+      go();
+    });
+  });
+
+  document.querySelectorAll('[data-market-tab]').forEach(function (tab) {
+    tab.addEventListener('click', function (event) {
+      event.preventDefault();
+      state.market = tab.dataset.marketTab === 'all' ? '' : tab.dataset.marketTab;
+      state.page = 1;
+      go();
+    });
+  });
+
+  document.querySelectorAll('[data-sort]').forEach(function (button) {
+    button.addEventListener('click', function () {
+      var next = nextSort(state, button.dataset.sort);
+      state.sort = next.sort;
+      state.dir = next.dir;
+      state.page = 1;
+      go();
+    });
+  });
+
+  if (pageSizeBox) {
+    pageSizeBox.addEventListener('change', function () {
+      state.size = Number(pageSizeBox.value) || 25;
+      state.page = 1;
+      go();
+    });
+  }
+
+  var pageList = document.querySelector('[data-page-list]');
+  if (pageList) {
+    pageList.addEventListener('click', function (event) {
+      var link = event.target.closest('[data-page]');
+      if (!link) return;
+      event.preventDefault();
+      if (link.getAttribute('aria-disabled') === 'true') return;
+      var target = link.dataset.page;
+      state.page = target === 'prev' ? state.page - 1 : target === 'next' ? state.page + 1 : Number(target);
+      go();
+    });
+  }
+
+  window.addEventListener('popstate', function () {
+    state = parseLogState(new URLSearchParams(window.location.search));
+    syncControls();
+    load();
+  });
 
   var moveButton = document.querySelector('[data-action="move-to-list"]');
   if (moveButton) {
@@ -138,12 +238,8 @@ export function initTrades() {
           renderFilter();
           if (!choice) { renderListCells(); return; }
           return assignTradesToList(ids, choice.listId).then(function () {
-            ids.forEach(function (id) {
-              if (choice.listId) assignment[id] = choice.listId; else delete assignment[id];
-            });
-            renderListCells();
-            applyFilter();
-            say(movedMessage(ids.length, listName(choice.listId)));
+            // The log may be filtered by list, so ask the server again rather than patch the rows.
+            return load().then(function () { say(movedMessage(ids.length, listName(choice.listId))); });
           });
         });
       }).catch(function (error) {
@@ -151,13 +247,6 @@ export function initTrades() {
       });
     });
   }
-
-  getLists().then(function (list) {
-    lists = list;
-    renderFilter();
-    renderListCells();
-    updateSelection();
-  });
 
   /* ---------------------------------------------------------------------------
    * Real trades or samples
@@ -239,70 +328,228 @@ export function initTrades() {
     dd.className = klass || '';
   }
 
-  function showReal(list) {
+  function renderPagination(total) {
+    var pages = pageCount(total, state.size);
+    var range = rangeLabel(total, state.page, state.size);
+    var summary = document.querySelector('[data-page-summary]');
+    if (summary) {
+      summary.innerHTML = total
+        ? 'Showing <strong>' + range.first + '\u2013' + range.last + '</strong> of <strong>' + total + '</strong> ' + (total === 1 ? 'trade' : 'trades')
+        : '';
+    }
+    var chevronPrev = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M10 3L5 8l5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    var chevronNext = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M6 3l5 5-5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    var html = '<li><a class="pagination__page" href="#" data-page="prev" aria-label="Previous page"' + (state.page <= 1 ? ' aria-disabled="true"' : '') + '>' + chevronPrev + '</a></li>';
+    pageItems(state.page, pages).forEach(function (item) {
+      html += item === null
+        ? '<li><span class="pagination__page" aria-hidden="true">\u2026</span></li>'
+        : '<li><a class="pagination__page" href="#" data-page="' + item + '"' + (item === state.page ? ' aria-current="page"' : '') + '>' + item + '</a></li>';
+    });
+    html += '<li><a class="pagination__page" href="#" data-page="next" aria-label="Next page"' + (state.page >= pages ? ' aria-disabled="true"' : '') + '>' + chevronNext + '</a></li>';
+    pageList.innerHTML = html;
+    var nav = document.querySelector('[data-pagination]');
+    if (nav) nav.hidden = total === 0;
+  }
+
+  function showReal(page) {
     if (banner) banner.hidden = true;
     tbody.innerHTML = '';
     assignment = {};
+    var list = page.trades;
     list.forEach(function (data) {
       tbody.appendChild(buildRow(data));
       if (data.list_id) assignment[data.id] = data.list_id;
     });
 
-    var t = logTotals(list);
+    var t = page.totals;
     setTotal('trade-count', String(t.count));
-    setTotal('net-pnl', formatMoney(t.netPnl), t.netPnl > 0 ? 'text-gain' : t.netPnl < 0 ? 'text-loss' : '');
-    setTotal('win-rate', t.winRate === null ? '\u2014' : (t.winRate * 100).toFixed(1) + '%');
-    setTotal('profit-factor', t.profitFactor === null ? '\u2014' : t.profitFactor.toFixed(2));
+    setTotal('net-pnl', formatMoney(t.net_pnl), t.net_pnl > 0 ? 'text-gain' : t.net_pnl < 0 ? 'text-loss' : '');
+    setTotal('win-rate', t.win_rate === null ? '\u2014' : (t.win_rate * 100).toFixed(1) + '%');
+    setTotal('profit-factor', t.profit_factor === null ? '\u2014' : t.profit_factor.toFixed(2));
     setTotal('fees', plainMoney.format(t.fees));
 
-    var counts = marketCounts(list);
+    var counts = page.market_counts || {};
+    var all = Object.keys(counts).reduce(function (sum, key) { return sum + (counts[key] || 0); }, 0);
     document.querySelectorAll('[data-market-tab]').forEach(function (tab) {
       var count = tab.querySelector('[data-market-count]');
-      if (count) count.textContent = String(counts[tab.dataset.marketTab] || 0);
+      var key = tab.dataset.marketTab;
+      if (count) count.textContent = String(key === 'all' ? all : counts[key] || 0);
     });
 
-    var summary = document.querySelector('[data-page-summary]');
-    if (summary) summary.innerHTML = list.length ? 'Showing all <strong>' + list.length + '</strong> ' + (list.length === 1 ? 'trade' : 'trades') : '';
-    var pageList = document.querySelector('[data-page-list]');
-    if (pageList) pageList.hidden = true;
+    renderPagination(page.total);
     var size = document.querySelector('.pagination__size');
-    if (size) size.hidden = true;
+    if (size) size.hidden = page.total === 0;
 
     if (tableScroll) tableScroll.hidden = list.length === 0;
-    if (emptyState) emptyState.hidden = list.length !== 0;
+    if (emptyState) {
+      emptyState.hidden = list.length !== 0;
+      var filtered = hasFilters(state);
+      emptyState.querySelector('.empty-state__title').textContent = filtered ? 'No results' : 'No trades yet';
+      emptyState.querySelector('.empty-state__text').textContent = filtered
+        ? 'No trades match these filters. Clear them to see all of your trades.'
+        : 'Import a file from your broker or add your first trade by hand. Your stats fill in as soon as you do.';
+      emptyState.querySelector('[data-empty-actions]').hidden = filtered;
+      emptyState.querySelector('[data-empty-clear]').hidden = !filtered;
+    }
 
-    var needs = list.filter(function (row) { return row.incomplete === true; }).length;
+    var needs = page.incomplete_count || 0;
     var needsBar = document.querySelector('[data-needs-bar]');
     if (needsBar) {
-      needsBar.hidden = needs === 0;
+      needsBar.hidden = needs === 0 && !state.needsOnly;
       document.querySelector('[data-needs-count]').textContent = String(needs);
       document.querySelector('[data-needs-label]').textContent = needs === 1 ? 'trade needs details.' : 'trades need details.';
     }
-    if (!needs) needsOnly = false;
     syncNeedsToggle();
 
     renderListCells();
-    applyFilter();
+    updateSelection();
     settle('real');
   }
 
   function syncNeedsToggle() {
     var toggle = document.querySelector('[data-action="toggle-needs"]');
     if (!toggle) return;
-    toggle.setAttribute('aria-pressed', needsOnly ? 'true' : 'false');
-    toggle.textContent = needsOnly ? 'Show all trades' : 'Show only these';
+    toggle.setAttribute('aria-pressed', state.needsOnly ? 'true' : 'false');
+    toggle.textContent = state.needsOnly ? 'Show all trades' : 'Show only these';
   }
 
   var needsToggle = document.querySelector('[data-action="toggle-needs"]');
   if (needsToggle) {
     needsToggle.addEventListener('click', function () {
-      needsOnly = !needsOnly;
-      syncNeedsToggle();
-      applyFilter();
+      state.needsOnly = !state.needsOnly;
+      state.page = 1;
+      go();
     });
   }
 
-  /* Pair and unpair ---------------------------------------------------------- */
+  /** Asks the server for the page the state describes, then draws it. */
+  function load() {
+    var mine = ++loadCounter;
+    root.setAttribute('aria-busy', 'true');
+    return listLogPage(toApiQuery(state)).then(function (page) {
+      if (mine !== loadCounter) return;
+      root.removeAttribute('aria-busy');
+      // No backend configured (local design work): keep the samples.
+      if (page === null) { showSamples(); return; }
+      // A page past the end (for example after deleting the last rows): go to the last real page.
+      var pages = pageCount(page.total, state.size);
+      if (page.total > 0 && state.page > pages) { state.page = pages; return go(true); }
+      if (page.total === 0 && !hasFilters(state)) {
+        return sampleTradesDismissed().then(function (dismissed) {
+          if (mine !== loadCounter) return;
+          if (shouldShowSamples({ realTradeCount: 0, dismissed: dismissed })) showSamples(); else showReal(page);
+        }, function () {
+          // Can't tell: never risk showing samples to someone who has cleared them.
+          if (mine === loadCounter) showReal(page);
+        });
+      }
+      showReal(page);
+    }).catch(function (error) {
+      if (mine !== loadCounter) return;
+      root.removeAttribute('aria-busy');
+      tbody.innerHTML = '';
+      if (tableScroll) tableScroll.hidden = true;
+      settle('error');
+      say((error && error.message) || 'Could not load your trades. Refresh to try again.', true);
+    });
+  }
+
+  /* Bulk actions: Add tag and Delete ------------------------------------------ */
+
+  // A small modal asking for one line of text. Resolves with the text, or null when cancelled.
+  function textDialog(title, label, confirmText) {
+    return new Promise(function (resolve) {
+      var dialog = document.createElement('dialog');
+      dialog.className = 'dialog';
+      dialog.setAttribute('aria-labelledby', 'trade-text-title');
+      var f = document.createElement('form');
+      f.className = 'dialog__form';
+      f.method = 'dialog';
+      var h = document.createElement('h2');
+      h.className = 'dialog__title';
+      h.id = 'trade-text-title';
+      h.textContent = title;
+      var wrap = document.createElement('div');
+      wrap.className = 'field';
+      var lab = document.createElement('label');
+      lab.className = 'field__label';
+      lab.htmlFor = 'trade-text-input';
+      lab.textContent = label;
+      var input = document.createElement('input');
+      input.className = 'input';
+      input.id = 'trade-text-input';
+      input.type = 'text';
+      input.maxLength = 40;
+      input.autocomplete = 'off';
+      wrap.appendChild(lab);
+      wrap.appendChild(input);
+      var actions = document.createElement('div');
+      actions.className = 'dialog__actions';
+      var cancel = document.createElement('button');
+      cancel.className = 'btn btn--ghost';
+      cancel.type = 'button';
+      cancel.textContent = 'Cancel';
+      var ok = document.createElement('button');
+      ok.className = 'btn btn--primary';
+      ok.type = 'submit';
+      ok.textContent = confirmText;
+      ok.disabled = true;
+      actions.appendChild(cancel);
+      actions.appendChild(ok);
+      f.appendChild(h);
+      f.appendChild(wrap);
+      f.appendChild(actions);
+      dialog.appendChild(f);
+      document.body.appendChild(dialog);
+      var result = null;
+      input.addEventListener('input', function () { ok.disabled = input.value.trim() === ''; });
+      cancel.addEventListener('click', function () { dialog.close(); });
+      f.addEventListener('submit', function (event) {
+        event.preventDefault();
+        if (input.value.trim() === '') return;
+        result = input.value.trim();
+        dialog.close();
+      });
+      dialog.addEventListener('close', function () { dialog.remove(); resolve(result); });
+      dialog.showModal();
+      input.focus();
+    });
+  }
+
+  var tagButton = document.querySelector('[data-action="add-tag"]');
+  if (tagButton) {
+    tagButton.addEventListener('click', function () {
+      var ids = selectedIds();
+      if (!ids.length) return;
+      textDialog('Add a tag to ' + ids.length + (ids.length === 1 ? ' trade' : ' trades'), 'Tag', 'Add tag').then(function (tag) {
+        if (!tag) return;
+        return bulkTagTrades(ids, tag).then(function () {
+          return load().then(function () { say(taggedMessage(ids.length, tag)); });
+        });
+      }).catch(function (error) {
+        say((error && error.message) || 'Could not add the tag. Try again.', true);
+      });
+    });
+  }
+
+  var deleteButton = document.querySelector('[data-action="delete-trades"]');
+  if (deleteButton) {
+    deleteButton.addEventListener('click', function () {
+      var ids = selectedIds();
+      if (!ids.length) return;
+      var text = bulkDeleteText(ids.length);
+      confirmDialog(text.title, text.lines, 'Delete').then(function (yes) {
+        if (!yes) return;
+        return bulkDeleteTrades(ids).then(function (result) {
+          return load().then(function () { say(deletedMessage(result.deleted)); });
+        });
+      }).catch(function (error) {
+        say((error && error.message) || 'Could not delete the trades. Try again.', true);
+      });
+    });
+  }
+
+/* Pair and unpair ---------------------------------------------------------- */
 
   function dialogEl(tag, attrs, text) {
     var node = document.createElement(tag);
@@ -342,7 +589,7 @@ export function initTrades() {
   }
 
   function reloadTrades() {
-    return listAllTrades().then(function (list) { if (list) showReal(list); });
+    return load();
   }
 
   function failMessage(error) {
@@ -388,7 +635,7 @@ export function initTrades() {
     clearButton.addEventListener('click', function () {
       clearButton.disabled = true;
       dismissSampleTrades().then(function () {
-        showReal([]);
+        state = Object.assign({}, DEFAULT_STATE); go(true);
       }, function (error) {
         clearButton.disabled = false;
         say((error && error.message) || 'Could not clear the samples. Try again.', true);
@@ -396,23 +643,14 @@ export function initTrades() {
     });
   }
 
-  // Whether the samples are gone is stored per user on the server: the first trade sets it, and so does
-  // Clear samples. It never resets, so it holds in every browser and after every trade is deleted.
-  listAllTrades().then(function (list) {
-    // No backend configured (local design work): keep the samples.
-    if (list === null) { showSamples(); return; }
-    if (list.length) { showReal(list); return; }
-    return sampleTradesDismissed().then(function (dismissed) {
-      if (shouldShowSamples({ realTradeCount: 0, dismissed: dismissed })) showSamples();
-      else showReal([]);
-    }, function () {
-      // Can't tell: never risk showing samples to someone who has cleared them.
-      showReal([]);
-    });
-  }).catch(function (error) {
-    tbody.innerHTML = '';
-    if (tableScroll) tableScroll.hidden = true;
-    settle('error');
-    say((error && error.message) || 'Could not load your trades. Refresh to try again.', true);
+  // Fill the list and setup filters first, so a shared link's choices show, then ask for the first page.
+  Promise.all([
+    getLists().catch(function () { return []; }),
+    initSetupFilter(setupFilter)
+  ]).then(function (results) {
+    lists = results[0];
+    renderFilter();
+    syncControls();
+    return load();
   });
 }

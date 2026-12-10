@@ -76,8 +76,8 @@
             {
               "name": "Return to where you were",
               "desc": "After login, goes to the page that sent you here (?next=), or to the app page you logged out from in this tab. Only paths on this site are accepted, so it cannot redirect to another website.",
-              "status": "in progress",
-              "note": "Live test failed on Dec 4: Add Trade, Log out, log in landed on Trades. Fix in Trade-Tracker-Website PR #28 (into develop): Log out now remembers the page for the tab. Becomes built once it reaches the test site."
+              "status": "built",
+              "note": "Fixed in Trade-Tracker-Website PR 28 (merged 2026-12-05): Log out remembers the page for the tab. To be re-checked on the live-site test list."
             },
             {
               "name": "Forgot password link",
@@ -298,7 +298,7 @@
       "name": "Trade log",
       "route": "/app/trades",
       "group": "Core pages",
-      "purpose": "Every trade you have logged, across every list, with filters, totals and bulk actions. The page is fully designed; it currently shows sample trades until the server connection is built.",
+      "purpose": "Every trade you have logged, across every list, with totals, a Needs details flag, and Pair, Move to list, Add tag and Delete actions. Real trades load from the server one page at a time; new users see sample trades until their first trade. Search, filters, sorting and paging all run on the server and live in the web address. No dates are chosen by default, so all trades show.",
       "sections": [
         {
           "title": "Page and navigation",
@@ -315,7 +315,7 @@
             },
             {
               "name": "Market tabs with counts",
-              "desc": "All markets, Stocks, Options, Futures and Crypto tabs, each with a trade count.",
+              "desc": "All markets, Stocks, Options, Futures and Crypto tabs. Each count follows the other filters, so you can see where the matching trades are.",
               "status": "built",
               "note": "Counts come from the real trades in PR #27 (merged to develop 2026-12-05). The tabs do not filter yet."
             },
@@ -326,15 +326,15 @@
             },
             {
               "name": "Needs details filter and flag",
-              "desc": "Trades imported without a quantity or price show a small yellow flag and can be filtered with \"Needs details\". The page shows how many there are.",
-              "status": "ui",
-              "note": "Backend built (GET /trades?incomplete=true, incomplete_count), waiting on merge. Incomplete trades are left out of all stats. Front end built; works once the backend is merged and live. Red flag for a group that does not balance is shown as red text in the Pair preview for now."
+              "desc": "Trades imported without a quantity or price show a yellow \"Needs quantity / price\" flag in the Status column. A bar above the table says how many need details, with a \"Show only these\" toggle.",
+              "status": "built",
+              "note": "Front end: Trade-Tracker-Website PR 37. Backend: tradelab-backend PR 17 (GET /trades?incomplete=true, incomplete_count). Incomplete trades count in the trade total but are left out of all P&L and win-rate stats. The 'Show only these' toggle is on the page, not in the filter form. Merged to develop; needs the backend migration 20261209000100 applied to staging to show on the test site."
             },
             {
               "name": "Pair trades",
-              "desc": "Select two or more open trades of the same instrument and list and choose \"Pair trade\". A preview shows total bought and sold, what stays open and the P&L; confirming replaces them with one closed trade. A paired trade can be unpaired.",
-              "status": "ui",
-              "note": "Backend built (POST /trades/pair with preview and commit, POST /trades/:id/unpair), waiting on merge. Front end built; works once the backend is merged and live. Red flag for a group that does not balance is shown as red text in the Pair preview for now."
+              "desc": "Select two or more open trades of the same instrument and list and choose \"Pair trades\". A preview dialog shows total bought and sold, what stays open and the P&L; confirming replaces them with one closed trade (unequal sizes leave the remainder open, with a warning). Server errors, such as different instruments or lists, appear in plain words. Select one paired trade and choose \"Unpair\" to put the original trades back.",
+              "status": "built",
+              "note": "Trade-Tracker-Website PR 37 and tradelab-backend PR 17 (POST /trades/pair with preview and commit, POST /trades/:id/unpair, saved from a snapshot; Unpair keeps each trade's list since PR 18). A group that does not balance shows as warning text in the preview, not as a red row flag (open question for John). Merged to develop; needs the backend migration applied to staging."
             }
           ]
         },
@@ -343,38 +343,38 @@
           "features": [
             {
               "name": "Search",
-              "desc": "Find trades by symbol, setup or tag.",
-              "status": "ui"
+              "desc": "Find trades by symbol, setup or tag. Partial words work and capitals do not matter. Runs on the server, so it searches all your trades, not just the page on screen.",
+              "status": "built"
             },
             {
               "name": "List and Setup filters",
               "desc": "Narrow the log to one list or setup. The List filter reads \"All trades\" for everything and \"No list\" for trades that are not in a list.",
-              "status": "ui",
+              "status": "built",
               "note": "Renamed from Account on 2026-12-10 (the old placeholder List filter was removed). The List filter works on the loaded rows; the sample rows are not in any list. The Setup filter lists your real saved setups (not wired to the sample rows yet)."
             },
             {
               "name": "Status filter",
               "desc": "Open, closed or both.",
-              "status": "ui"
+              "status": "built"
             },
             {
               "name": "Date range",
-              "desc": "From and To dates.",
-              "status": "ui"
+              "desc": "From and To dates. Both start empty, so with no filters chosen every trade shows. You can set just one. The To day is included in full, in your own time zone.",
+              "status": "built"
             },
             {
               "name": "Apply and Clear",
-              "desc": "Apply the filters or reset them.",
-              "status": "ui"
+              "desc": "Apply runs the filters (the List, Setup and Status boxes also apply as soon as you change them). Clear empties every filter, including the dates, and shows all trades again.",
+              "status": "built"
             },
             {
               "name": "Filters kept in the web address",
-              "desc": "Every filter, sort and page lives in the URL so refresh, back and shared links work.",
-              "status": "planned"
+              "desc": "Every filter, sort, page and page size lives in the URL, so refresh, back and shared links work.",
+              "status": "built"
             },
             {
               "name": "Totals strip",
-              "desc": "Trades, Net P&L, Win rate, Profit factor and Fees for the current filters.",
+              "desc": "Trades, Net P&L, Win rate, Profit factor and Fees for the current filters, worked out by the server across all matching trades, not only the page shown.",
               "status": "built",
               "note": "With real data, the totals add up the server's per-trade numbers in PR #27 (merged to develop 2026-12-05). They do not follow the filters yet."
             },
@@ -391,48 +391,48 @@
             {
               "name": "Trade rows",
               "desc": "Date, symbol and market, side, size, entry, exit, Net P&L (green / red), R, setup, tags and status.",
-              "status": "ui",
+              "status": "built",
               "note": "Ten sample rows. The trade_log database view that will feed it is already built."
             },
             {
               "name": "List column",
               "desc": "Shows the list each trade is filed under, or \"No list\" when it has none.",
-              "status": "ui",
+              "status": "built",
               "note": "Sample rows. Trades in no list show \"No list\"."
             },
             {
               "name": "Sort by column",
-              "desc": "Date, Symbol, Net P&L and R.",
-              "status": "ui"
+              "desc": "Date, Symbol, Net P&L and R. Click a column to sort, click again to flip. Newest first by default. Trades with no value (such as open trades with no P&L) go last.",
+              "status": "built"
             },
             {
               "name": "Pagination and page size",
-              "desc": "Page links with \"Showing 1–25 of 144\" and 25 / 50 / 100 rows per page.",
-              "status": "ui",
+              "desc": "Page links with \"Showing 1–25 of 144\" and 25 / 50 / 100 rows per page, loaded from the server one page at a time.",
+              "status": "built",
               "note": "With real data, all trades load and the bar reads 'Showing all N trades' (PR #27 (merged to develop 2026-12-05).). Page controls come later."
             },
             {
               "name": "Row selection and bulk bar",
               "desc": "Select rows (or all on the page) to reveal Move to list, Add tag and Delete, with a live count.",
-              "status": "ui",
+              "status": "built",
               "note": "Selection and the count work. Only Move to list does something so far. The old \"Add to list\" button was removed on 2026-12-10 (Move to list replaces it)."
             },
             {
               "name": "Move to list",
               "desc": "Bulk action: file the selected trades in a list, or take them out of any list. The picker can create a list on the spot. Confirms with \"N trades moved to X.\"",
-              "status": "ui",
+              "status": "built",
               "note": "Calls POST /lists/assign (one list per trade; No list takes it out of any list). Connected to the TradeLab API; it goes live once the site is given the API address (PUBLIC_API_URL). The rows are still samples, so the server ignores their ids."
             },
             {
               "name": "Bulk delete",
-              "desc": "Delete the selected trades after a confirmation.",
-              "status": "planned",
+              "desc": "Delete the selected trades (up to 200 at once) after a confirmation that says how many. It is permanent and removes their screenshots. Trades made by pairing must be unpaired first.",
+              "status": "built",
               "note": "Backend DELETE /trades/:id is built; the button is not wired to it yet."
             },
             {
               "name": "Bulk add tag",
-              "desc": "Give the selected trades a tag in one step.",
-              "status": "planned",
+              "desc": "Type a tag and give it to every selected trade in one step. The tag is created if it is new, matched without regard to capitals, and trades that already have it are left alone.",
+              "status": "built",
               "note": "Bulk add to list is now Move to list (above)."
             },
             {
@@ -473,8 +473,8 @@
             {
               "name": "Edit a saved trade from the log",
               "desc": "Open a row to change it (the edit form already works at /app/add-trade?id=).",
-              "status": "planned",
-              "note": "Edit works from the Add trade page by address; the log rows do not link to it yet."
+              "status": "built",
+              "note": "Real rows link to the edit form (/app/add-trade?id=), built in PR 27. Same as 'Open a trade' above."
             },
             {
               "name": "Delete a saved trade from the log",
@@ -492,7 +492,7 @@
       "name": "Add trade",
       "route": "/app/add-trade",
       "group": "Core pages",
-      "purpose": "Record a trade by hand: pick the market, enter the fills, then optionally add risk, setup, tags, notes and screenshots. The form is built and checked; saving is waiting on the server connection.",
+      "purpose": "Record a trade by hand: pick the market, enter the fills, then optionally add risk, setup, tags, notes and screenshots. Saving and editing are connected to the TradeLab API.",
       "sections": [
         {
           "title": "Instrument",
@@ -691,7 +691,7 @@
       "name": "Import trades",
       "route": "/app/import",
       "group": "Core pages",
-      "purpose": "Bring in a broker export or personal spreadsheet in four steps. The file is read inside the browser and nothing leaves it until the final step. The reading, matching and checking are built; the final send is waiting on the server connection.",
+      "purpose": "Bring in a broker export or personal spreadsheet in four steps. The file is read inside the browser and nothing leaves it until the final step. Fidelity, Schwab, thinkorswim and Robinhood exports are recognized automatically; the send step is connected to the TradeLab API.",
       "sections": [
         {
           "title": "Step 1: Pick a file",
@@ -703,9 +703,9 @@
             },
             {
               "name": "Broker export recognition",
-              "desc": "Recognizes Fidelity (\"History for Account\" CSV), Charles Schwab (Transactions CSV and JSON), thinkorswim desktop (AccountStatement CSV) and Robinhood (account activity CSV) exports and rewrites them into our own columns, so the column matching fills itself. Dates become unambiguous, non-trade rows (interest, dividends, transfers, reinvestments, disclaimers) are left out and counted, and the broker is picked in \"Where is it from?\". Anything not recognized still uses the manual column matching.",
+              "desc": "Recognizes Fidelity (\"History for Account\" CSV), Charles Schwab (Transactions CSV and JSON), thinkorswim desktop (AccountStatement CSV) and Robinhood (account activity CSV) exports and rewrites them into our own columns, so the column matching fills itself (the broker templates below). PDF exports show a message to use the broker's CSV. Dates become unambiguous, non-trade rows (interest, dividends, transfers, reinvestments, disclaimers) are left out and counted, and the broker is picked in \"Where is it from?\". Anything not recognized still uses the manual column matching.",
               "status": "built",
-              "note": "Handles option rows (call/put, strike, expiration, open/close), options that expired worthless (closed at 0), fees from commission columns (thinkorswim fees come from the Cash Balance lines), sell quantities with minus signs, and Fidelity rows that only have a security code. Assignments and exercises are left out with a note. Built in src/lib/trade/broker-formats.ts. Not yet tried by John on the live site. Robinhood fees are worked out from quantity x price versus the amount."
+              "note": "Handles option rows (call/put, strike, expiration, open/close), options that expired worthless (closed at 0), fees from commission columns (thinkorswim fees come from the Cash Balance lines), sell quantities with minus signs, and Fidelity rows that only have a security code. Assignments and exercises are left out with a note. Built in src/lib/trade/broker-formats.ts. Fidelity, Schwab and thinkorswim: PR 34. Robinhood: PR 35. Real exports parsed in tests: Schwab 383 trades (CSV and JSON agree), thinkorswim 185, Fidelity 78, Robinhood 35. Not yet tried by John on the live site. Robinhood fees are worked out from quantity x price versus the amount."
             },
             {
               "name": "PDF statements",
@@ -717,13 +717,13 @@
               "name": "Cells that show ####",
               "desc": "A cell that only shows #### (Excel does this when a column is too narrow and can save it that way) counts as empty. A missing date gets today's date with the usual warning; a ####  quantity or price is flagged on the check step with a plain message. Real values underneath (for example in .xlsx files) are used first.",
               "status": "built",
-              "note": "Rows missing a quantity or price can still be left out only; importing them anyway is the \"Import incomplete trades and pair them\" feature below."
+              "note": "Trade-Tracker-Website PR 35. Rows missing a quantity or price can be imported anyway: see 'Import incomplete trades and pair them'."
             },
             {
               "name": "Import incomplete trades and pair them",
-              "desc": "Rows with no quantity or price are listed on the check step with a plain message and can be imported anyway. They are saved as open trades that need details (counted in rows_incomplete) and keep their other details, including an assumed date (date_assumed). They show a flag on the Trades page, can be edited, and can be paired into closed trades.",
-              "status": "progress",
-              "note": "Design agreed with John 2026-12-09. Import step built (PR 36, merged). Trades page flag, \"Show only these\" toggle, Pair trades and Unpair built (this PR). Backend built (TradeLab-Backend PR 17), waiting on merge."
+              "desc": "Rows with no quantity or price (empty or ####) get a \"Missing\" badge on the check step with a plain message. A checkbox on the last step, \"Import the N trades with no quantity or price anyway\" (off by default), saves them as open trades that need details and keep their other details, including an assumed date. The receipt says how many will be flagged. A row with no quantity and no readable buy/sell stays Skip, because the server needs a side. Flagged trades show on the Trades page, can be edited, and can be paired into closed trades.",
+              "status": "built",
+              "note": "Spec: specs/2026-12-09-incomplete-trades-and-pairing.md (TRAD-46, TRAD-48). Import step: Trade-Tracker-Website PR 36. Trades page flag, toggle, Pair and Unpair: PR 37 (see the Trade log page). Backend: tradelab-backend PR 17. All merged to develop; the backend migration still has to be applied to staging."
             },
             {
               "name": "Several-sheet workbooks",
@@ -787,7 +787,7 @@
               "name": "Missing dates get today's date",
               "desc": "A date is optional. Real dates in the sheet are kept; any row with no date, a sheet with no date column, or a row with only a time (the time is kept) is imported with today's date in the sheet's time zone. Rows without a time are spaced a second apart so buy and sell order is kept. Users are told on the match step, as a warning per row in the check step, and on the receipt.",
               "status": "built",
-              "note": "Done in the browser before sending, so the server always gets a date. Each such row is also sent with date_assumed: true and the summary has dates_assumed, so the server can flag them; saving that flag is not built yet."
+              "note": "Done in the browser before sending. Each such row is also sent with date_assumed: true; since tradelab-backend PR 17 the server keeps that flag on the fill and returns it per fill from GET /trades/:id. Showing it on the trade is not built yet."
             }
           ]
         },
@@ -865,10 +865,16 @@
           "title": "Behind the scenes",
           "features": [
             {
-              "name": "Broker templates for 7 launch brokers",
-              "desc": "Built-in layouts for Schwab / thinkorswim, Fidelity, Robinhood, Interactive Brokers, Webull, Tradovate and NinjaTrader, made from real exports.",
+              "name": "Broker templates: Fidelity, Schwab, thinkorswim, Robinhood",
+              "desc": "Built-in layouts made from real exports for Fidelity, Charles Schwab (CSV and JSON), thinkorswim desktop and Robinhood. Each is recognized automatically from the file and rewritten into our own columns; the same code is described under 'Broker export recognition'.",
+              "status": "built",
+              "note": "Trade-Tracker-Website PRs 34 and 35 (src/lib/trade/broker-formats.ts). The server gets broker_hint and the normalized columns. The Interactive Brokers, Webull, Tradovate and NinjaTrader templates are listed next."
+            },
+            {
+              "name": "Broker templates: Interactive Brokers, Webull, Tradovate, NinjaTrader",
+              "desc": "Built-in layouts for the remaining launch brokers, made from real exports once John supplies them. Until then these files use the manual column matching.",
               "status": "planned",
-              "note": "The database table for templates exists; the templates themselves are not built."
+              "note": "Needs a sample export from each broker."
             },
             {
               "name": "Turn rows into trades",
