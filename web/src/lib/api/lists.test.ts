@@ -17,7 +17,7 @@ function fakeApi(responses: Record<string, unknown>) {
   return { api, calls };
 }
 
-const acct = { id: 'a1', name: 'Swing', broker_id: 'schwab', account_last4: null, is_paper: false };
+const acct = { id: 'a1', name: 'Swing', broker_id: 'schwab', account_last4: null, is_paper: false, starting_balance: null, planned_risk_pct: null };
 
 describe('lists over the API', () => {
   test('getLists unwraps { lists }', async () => {
@@ -55,6 +55,22 @@ describe('lists over the API', () => {
     const usage = { trades: { used: 4, limit: 150 }, lists: { used: 1, limit: null }, screenshots: { used: 0, limit: 5 } };
     const { api } = fakeApi({ 'GET /usage': { usage, trades: 4, lists: 1, screenshots: 0 } });
     expect(await createListsApi(api).getUsage()).toEqual(usage);
+  });
+});
+
+describe('planned risk on lists', () => {
+  test('updateList can clear the balance with null', async () => {
+    const { api, calls } = fakeApi({ 'PATCH /lists/a1': { ...acct } });
+    await createListsApi(api).updateList('a1', { starting_balance: null, planned_risk_pct: 2 });
+    expect(calls[0].json).toEqual({ starting_balance: null, planned_risk_pct: 2 });
+  });
+
+  test('the offline stand-in keeps the balance and risk, and an edit leaves them alone', async () => {
+    const lists = createListsApi({ connected: false, request: vi.fn() as Api['request'] });
+    const made = await lists.createList({ name: 'Swing', broker_id: 'schwab', starting_balance: 25000, planned_risk_pct: 1 });
+    expect(made).toMatchObject({ starting_balance: 25000, planned_risk_pct: 1 });
+    const renamed = await lists.updateList(made.id, { name: 'Swing 2' });
+    expect(renamed).toMatchObject({ name: 'Swing 2', starting_balance: 25000, planned_risk_pct: 1 });
   });
 });
 

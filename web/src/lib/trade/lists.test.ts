@@ -2,13 +2,13 @@ import { describe, expect, test } from 'vitest';
 import { BROKERS, movedMessage, validateListInput, type List } from './lists';
 
 const existing: List[] = [
-  { id: 'a1', name: 'swing', broker_id: 'schwab', account_last4: null, is_paper: false }
+  { id: 'a1', name: 'swing', broker_id: 'schwab', account_last4: null, is_paper: false, starting_balance: null, planned_risk_pct: null }
 ];
 
 describe('validateListInput', () => {
   test('trims the name and accepts a valid list', () => {
     const r = validateListInput({ name: '  Day trades ', broker_id: 'webull' }, existing);
-    expect(r).toEqual({ ok: true, value: { name: 'Day trades', broker_id: 'webull', account_last4: null, is_paper: false } });
+    expect(r).toEqual({ ok: true, value: { name: 'Day trades', broker_id: 'webull', account_last4: null, is_paper: false, starting_balance: null, planned_risk_pct: null } });
   });
 
   test('rejects a name that matches an existing one ignoring case and spaces', () => {
@@ -54,5 +54,35 @@ describe('movedMessage', () => {
   });
   test('taking trades out of a list says they stay in All trades', () => {
     expect(movedMessage(2, null)).toBe('2 trades taken out of their list. They stay in All trades.');
+  });
+});
+
+describe('planned risk fields', () => {
+  const base = { name: 'A', broker_id: 'schwab' };
+  test('blank means not set', () => {
+    expect(validateListInput({ ...base, starting_balance: '  ', planned_risk_pct: '' }, [])).toMatchObject({
+      ok: true,
+      value: { starting_balance: null, planned_risk_pct: null }
+    });
+  });
+  test('text is parsed, commas allowed', () => {
+    expect(validateListInput({ ...base, starting_balance: '25,000', planned_risk_pct: '1.5' }, [])).toMatchObject({
+      ok: true,
+      value: { starting_balance: 25000, planned_risk_pct: 1.5 }
+    });
+  });
+  test('rejects zero, negative and non-numbers', () => {
+    for (const bad of ['0', '-5', 'abc']) {
+      expect(validateListInput({ ...base, starting_balance: bad }, [])).toMatchObject({ ok: false, errors: { starting_balance: 'Enter a balance above 0.' } });
+    }
+  });
+  test('percentage must be above 0 and at most 100', () => {
+    expect(validateListInput({ ...base, planned_risk_pct: 100 }, [])).toMatchObject({ ok: true });
+    for (const bad of [0, 101, '-1']) {
+      expect(validateListInput({ ...base, planned_risk_pct: bad }, [])).toMatchObject({
+        ok: false,
+        errors: { planned_risk_pct: 'Enter a percentage above 0 and up to 100.' }
+      });
+    }
   });
 });

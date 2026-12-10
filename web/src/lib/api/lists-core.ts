@@ -15,7 +15,15 @@ export type { List } from '#lib/trade/lists.ts';
 export type { Meter };
 export type Usage = { trades: Meter; lists: Meter; screenshots: Meter };
 
-export type ListInput = { name: string; broker_id: string; account_last4?: string; is_paper?: boolean };
+export type ListInput = {
+  name: string;
+  broker_id: string;
+  account_last4?: string;
+  is_paper?: boolean;
+  /** Optional; null clears it. */
+  starting_balance?: number | null;
+  planned_risk_pct?: number | null;
+};
 
 export function createListsApi(api: Api) {
   if (!api.connected) return offlineLists();
@@ -28,7 +36,7 @@ export function createListsApi(api: Api) {
     async createList(input: ListInput): Promise<List> {
       return api.request<List>('POST', '/lists', { json: input });
     },
-    /** Changes a list's name, broker, last four digits or paper flag. */
+    /** Changes a list's name, broker, last four digits, paper flag, starting balance or planned risk %. */
     async updateList(id: string, patch: Partial<ListInput>): Promise<List> {
       return api.request<List>('PATCH', `/lists/${encodeURIComponent(id)}`, { json: patch });
     },
@@ -75,7 +83,7 @@ function offlineLists() {
       note('updateList');
       const current = lists.find((l) => l.id === id);
       if (!current) throw new Error('That list was not found.');
-      const merged = { name: current.name, broker_id: current.broker_id, account_last4: current.account_last4 ?? '', is_paper: current.is_paper, ...patch };
+      const merged = { name: current.name, broker_id: current.broker_id, account_last4: current.account_last4 ?? '', is_paper: current.is_paper, starting_balance: current.starting_balance, planned_risk_pct: current.planned_risk_pct, ...patch };
       const result = validateListInput(merged, lists.filter((l) => l.id !== id));
       if (!result.ok) throw new Error(Object.values(result.errors)[0] as string);
       const updated: List = { id, ...result.value };

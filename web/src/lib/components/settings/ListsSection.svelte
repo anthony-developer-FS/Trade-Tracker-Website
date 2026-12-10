@@ -18,11 +18,23 @@
   let broker = $state('');
   let last4 = $state('');
   let paper = $state(false);
+  let balance = $state('');
+  let riskPct = $state('');
   let errors = $state<Record<string, string>>({});
   let confirming = $state<string | null>(null);
 
   const atLimit = $derived(meter !== null && meter.limit !== null && lists.length >= meter.limit);
   const brokerName = (id: string) => BROKERS.find((b) => b.id === id)?.name ?? id;
+  const money = (n: number) => n.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 2 });
+  function riskSummary(list: List): string {
+    const parts: string[] = [];
+    if (list.starting_balance != null) parts.push(`Starting balance ${money(list.starting_balance)}`);
+    if (list.planned_risk_pct != null) {
+      parts.push(`Plans to risk ${list.planned_risk_pct}% per trade`);
+      if (list.starting_balance != null) parts.push(`${money((list.starting_balance * list.planned_risk_pct) / 100)} a trade`);
+    }
+    return parts.join(' · ');
+  }
 
   async function reload() {
     lists = await getLists();
@@ -49,6 +61,8 @@
     broker = target?.broker_id ?? '';
     last4 = target?.account_last4 ?? '';
     paper = target?.is_paper ?? false;
+    balance = target?.starting_balance == null ? '' : String(target.starting_balance);
+    riskPct = target?.planned_risk_pct == null ? '' : String(target.planned_risk_pct);
     errors = {};
     confirming = null;
     message = failure = '';
@@ -57,17 +71,20 @@
   async function submit(event: SubmitEvent) {
     event.preventDefault();
     const others = lists.filter((l) => l.id !== editing);
-    const result = validateListInput({ name, broker_id: broker, account_last4: last4, is_paper: paper }, others);
+    const result = validateListInput(
+      { name, broker_id: broker, account_last4: last4, is_paper: paper, starting_balance: balance, planned_risk_pct: riskPct },
+      others
+    );
     errors = result.ok ? {} : result.errors;
     if (!result.ok) return;
     busy = true;
     failure = '';
     try {
       if (editing === 'new') {
-        const made = await createList({ name: result.value.name, broker_id: result.value.broker_id, account_last4: result.value.account_last4 ?? '', is_paper: result.value.is_paper });
+        const made = await createList({ name: result.value.name, broker_id: result.value.broker_id, account_last4: result.value.account_last4 ?? '', is_paper: result.value.is_paper, starting_balance: result.value.starting_balance, planned_risk_pct: result.value.planned_risk_pct });
         message = `Added “${made.name}”.`;
       } else {
-        const changed = await updateList(editing as string, { name: result.value.name, broker_id: result.value.broker_id, account_last4: result.value.account_last4 ?? '', is_paper: result.value.is_paper });
+        const changed = await updateList(editing as string, { name: result.value.name, broker_id: result.value.broker_id, account_last4: result.value.account_last4 ?? '', is_paper: result.value.is_paper, starting_balance: result.value.starting_balance, planned_risk_pct: result.value.planned_risk_pct });
         message = `Saved “${changed.name}”.`;
       }
       editing = null;
@@ -131,6 +148,7 @@
               <span class="settings-row__meta">
                 {brokerName(list.broker_id)}{list.account_last4 ? ` · ending ${list.account_last4}` : ''}{list.is_paper ? ' · Paper' : ''}
               </span>
+              {#if riskSummary(list)}<span class="settings-row__meta">{riskSummary(list)}</span>{/if}
             </span>
             {#if confirming === list.id}
               <span class="settings-row__confirm">
@@ -182,6 +200,19 @@
         {#if errors.account_last4}<p class="field__error">{errors.account_last4}</p>{/if}
       </div>
     </div>
+    <div class="settings-form__row">
+      <div class="field">
+        <label class="field__label" for="list-balance">Starting balance <span class="field__optional">optional</span></label>
+        <input class="input input--mono" id="list-balance" type="text" inputmode="decimal" bind:value={balance} autocomplete="off" aria-invalid={errors.starting_balance ? 'true' : undefined} aria-describedby="list-risk-hint" />
+        {#if errors.starting_balance}<p class="field__error">{errors.starting_balance}</p>{/if}
+      </div>
+      <div class="field">
+        <label class="field__label" for="list-risk">Planned risk per trade (% of list balance) <span class="field__optional">optional</span></label>
+        <input class="input input--mono" id="list-risk" type="text" inputmode="decimal" bind:value={riskPct} autocomplete="off" placeholder="for example 1" aria-invalid={errors.planned_risk_pct ? 'true' : undefined} aria-describedby="list-risk-hint" />
+        {#if errors.planned_risk_pct}<p class="field__error">{errors.planned_risk_pct}</p>{/if}
+      </div>
+    </div>
+    <p class="field__hint" id="list-risk-hint">The Dashboard uses these to show how much you risk per trade against your plan and to measure results in R. Leave both blank to skip; nothing else changes.</p>
     <label class="choice settings-paper"><input type="checkbox" bind:checked={paper} /> <span>Paper trading account</span></label>
     <div class="settings-actions">
       <button class="btn btn--primary" type="submit" disabled={busy}>{editing === 'new' ? 'Add list' : 'Save list'}</button>
