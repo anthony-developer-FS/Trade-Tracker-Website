@@ -4,13 +4,11 @@
   import { onMount } from 'svelte';
   import { page } from '$app/state';
   import { initTrades } from '#lib/legacy/trades.js';
-  import { initSetupFilter } from '#lib/legacy/setupPicker.js';
 
   // Add trade and Import send people back here with ?saved=1 or ?imported=1.
   onMount(() => {
     const params = page.url.searchParams;
     initTrades();
-    initSetupFilter(document.getElementById('filter-setup'));
     const message = params.has('saved')
       ? 'Trade saved.'
       : params.has('imported')
@@ -45,7 +43,7 @@
     <div class="trade-log__heading">
       <div class="page-heading">
         <h1 class="page-heading__title">Trade log</h1>
-        <p class="page-heading__lead">Every trade you have logged. Filter by market, list or setup to compare how each performs.</p>
+        <p class="page-heading__lead">Every trade you have logged. With no filters chosen, all of them show. Filter by market, list, setup or dates to compare how each performs.</p>
       </div>
       <div class="trade-log__actions">
         <a class="btn btn--secondary" href="{resolve('/(app)/app/import')}">
@@ -102,14 +100,14 @@
       </div>
       <div class="field">
         <label class="field__label" for="filter-from">From</label>
-        <input class="input" type="date" id="filter-from" name="from" value="2026-10-01">
+        <input class="input" type="date" id="filter-from" name="from">
       </div>
       <div class="field">
         <label class="field__label" for="filter-to">To</label>
-        <input class="input" type="date" id="filter-to" name="to" value="2026-10-31">
+        <input class="input" type="date" id="filter-to" name="to">
       </div>
       <div class="filters__actions">
-        <button class="btn btn--ghost" type="reset">Clear</button>
+        <button class="btn btn--ghost" type="button" data-action="clear-filters">Clear</button>
         <button class="btn btn--dark" type="submit">Apply</button>
       </div>
     </form>
@@ -149,14 +147,14 @@
           <thead>
             <tr>
               <th class="is-check" scope="col"><input type="checkbox" data-select-all aria-label="Select all trades on this page"></th>
-              <th scope="col" aria-sort="descending"><button class="sort-btn" type="button" data-sort="trade_date">Date <svg class="sort-btn__icon" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M3 4.5L6 7.5 9 4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></th>
-              <th scope="col"><button class="sort-btn" type="button" data-sort="symbol">Symbol <svg class="sort-btn__icon" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M3 4.5L6 7.5 9 4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></th>
+              <th scope="col" aria-sort="descending" data-sort-th="trade_date"><button class="sort-btn" type="button" data-sort="trade_date">Date <svg class="sort-btn__icon" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M3 4.5L6 7.5 9 4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></th>
+              <th scope="col" aria-sort="none" data-sort-th="symbol"><button class="sort-btn" type="button" data-sort="symbol">Symbol <svg class="sort-btn__icon" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M3 4.5L6 7.5 9 4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></th>
               <th scope="col">Side</th>
               <th class="is-numeric" scope="col">Size</th>
               <th class="is-numeric" scope="col">Entry</th>
               <th class="is-numeric" scope="col">Exit</th>
-              <th class="is-numeric" scope="col" aria-sort="none"><button class="sort-btn" type="button" data-sort="net_pnl">Net P&amp;L <svg class="sort-btn__icon" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M3 4.5L6 7.5 9 4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></th>
-              <th class="is-numeric" scope="col" aria-sort="none"><button class="sort-btn" type="button" data-sort="r_multiple">R <svg class="sort-btn__icon" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M3 4.5L6 7.5 9 4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></th>
+              <th class="is-numeric" scope="col" aria-sort="none" data-sort-th="net_pnl"><button class="sort-btn" type="button" data-sort="net_pnl">Net P&amp;L <svg class="sort-btn__icon" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M3 4.5L6 7.5 9 4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></th>
+              <th class="is-numeric" scope="col" aria-sort="none" data-sort-th="r_multiple"><button class="sort-btn" type="button" data-sort="r_multiple">R <svg class="sort-btn__icon" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M3 4.5L6 7.5 9 4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></th>
               <th scope="col">List</th>
               <th scope="col">Setup</th>
               <th scope="col">Tags</th>
@@ -356,7 +354,10 @@
         </span>
         <h3 class="empty-state__title">No trades yet</h3>
         <p class="empty-state__text">Import a file from your broker or add your first trade by hand. Your stats fill in as soon as you do.</p>
-        <div class="empty-state__actions">
+        <div class="empty-state__actions" data-empty-clear hidden>
+          <button class="btn btn--secondary" type="button" data-action="clear-filters">Clear filters</button>
+        </div>
+        <div class="empty-state__actions" data-empty-actions>
           <a class="btn btn--secondary" href="{resolve('/(app)/app/import')}">Import trades</a>
           <a class="btn btn--primary" href="{resolve('/(app)/app/add-trade')}">Add a trade</a>
         </div>
@@ -379,10 +380,10 @@
         </ul>
         <label class="pagination__size">
           Rows
-          <select class="select" name="page_size">
-            <option>25</option>
-            <option>50</option>
-            <option>100</option>
+          <select class="select" name="page_size" data-page-size>
+            <option value="25">25</option>
+            <option value="50">50</option>
+            <option value="100">100</option>
           </select>
         </label>
       </nav>
