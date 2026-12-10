@@ -1,9 +1,12 @@
 <script lang="ts">
   import { resolve } from '$app/paths';
   import { theme } from '#lib/theme.svelte.ts';
-  import { page } from '$app/state';
 
-  const accountDeleted = $derived(page.url.searchParams.has('account_deleted'));
+  // Set by Settings > Delete account. Read in the browser, because this page is prerendered.
+  let accountDeleted = $state(false);
+  $effect(() => {
+    accountDeleted = new URLSearchParams(window.location.search).has('account_deleted');
+  });
 
   // The landing page is always light, whatever the visitor's night mode setting.
   $effect(() => theme.lock('light'));
