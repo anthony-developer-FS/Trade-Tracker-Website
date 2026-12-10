@@ -2,6 +2,12 @@
   import { resolve } from '$app/paths';
   import { theme } from '#lib/theme.svelte.ts';
 
+  // Set by Settings > Delete account. Read in the browser, because this page is prerendered.
+  let accountDeleted = $state(false);
+  $effect(() => {
+    accountDeleted = new URLSearchParams(window.location.search).has('account_deleted');
+  });
+
   // The landing page is always light, whatever the visitor's night mode setting.
   $effect(() => theme.lock('light'));
 </script>
@@ -12,6 +18,10 @@
 </svelte:head>
 
 <div class="page-landing">
+
+    {#if accountDeleted}
+      <p class="alert alert--success" role="status" style="margin: var(--space-4) auto 0; max-width: 40rem;">Your account and everything in it has been deleted.</p>
+    {/if}
 
     <!-- Hero ---------------------------------------------------------------->
     <section class="hero">

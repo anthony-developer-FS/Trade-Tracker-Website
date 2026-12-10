@@ -77,3 +77,27 @@ describe('editing a list', () => {
     await expect(lists.updateList(a.id, { name: 'b' })).rejects.toThrow('You already have a list with that name.');
   });
 });
+
+import { createAccountApi } from './account-core';
+
+describe('account calls', () => {
+  test('export asks for the format and returns the file', async () => {
+    const download = vi.fn(async () => ({ blob: new Blob(['x']), filename: 'f.csv' }));
+    const api: Api = { connected: true, request: vi.fn() as Api['request'], download };
+    const file = await createAccountApi(api).exportData('csv');
+    expect(download).toHaveBeenCalledWith('/me/export?format=csv');
+    expect(file.filename).toBe('f.csv');
+  });
+
+  test('delete sends the typed word and the password', async () => {
+    const { api, calls } = fakeApi({ 'POST /me/delete': { status: 'deleted' } });
+    await createAccountApi(api).deleteAccount('pw');
+    expect(calls[0]).toEqual({ method: 'POST', path: '/me/delete', json: { confirm: 'DELETE', password: 'pw' } });
+  });
+
+  test('without an API both explain why they cannot run', async () => {
+    const { api } = fakeApi({}, false);
+    await expect(createAccountApi(api).exportData('json')).rejects.toThrow('not connected');
+    await expect(createAccountApi(api).deleteAccount('pw')).rejects.toThrow('not connected');
+  });
+});
