@@ -14,7 +14,6 @@
   import RiskCard from '#lib/components/dashboard/RiskCard.svelte';
   import HighlightCards from '#lib/components/dashboard/HighlightCards.svelte';
   import LineChart from '#lib/components/dashboard/LineChart.svelte';
-  import MonthCalendar from '#lib/components/dashboard/MonthCalendar.svelte';
   import MarketCards from '#lib/components/dashboard/MarketCards.svelte';
   import RecentTrades from '#lib/components/dashboard/RecentTrades.svelte';
   import EmptyState from '#lib/components/dashboard/EmptyState.svelte';
@@ -27,7 +26,6 @@
   let notice = $state('');
   let notConnected = $state(false);
   let reload = $state(0);
-  let month = $state('');
 
   const today = $derived(timeZone ? todayIn(timeZone) : '');
   const filters = $derived(parseFilters(page.url.searchParams, today));
@@ -67,8 +65,6 @@
         notConnected = result === null;
         data = result;
         loading = false;
-        const end = range.to ?? result?.daily.at(-1)?.date ?? today;
-        month = end.slice(0, 7);
       })
       .catch((e: unknown) => {
         if ((e as Error)?.name === 'AbortError') return;
@@ -134,7 +130,6 @@
         <LineChart kind="equity" title="Equity curve" subtitle="Cumulative net P&L" points={data.daily.map((d) => ({ date: d.date, value: d.cumulative_net_pnl }))} format={formatMoney} />
         <LineChart kind="drawdown" title="Drawdown" subtitle="How far below your best point you were" points={data.daily.map((d) => ({ date: d.date, value: d.drawdown }))} format={formatMoney} />
       </div>
-      {#if month}<MonthCalendar daily={data.daily} bind:month />{/if}
       <MarketCards markets={data.by_market} selected={filters.market} onpick={(m) => change({ ...filters, market: m })} />
       <RecentTrades trades={data.recent_trades} />
     </div>
