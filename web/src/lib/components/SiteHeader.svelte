@@ -68,6 +68,7 @@
   // Reports and Journal are added here as those pages are built.
   const appLinks = [
     { href: '/app/dashboard', label: 'Dashboard' },
+    { href: '/app/calendar', label: 'Calendar' },
     { href: '/app/trades', label: 'Trades' },
     { href: '/app/import', label: 'Import' }
   ];

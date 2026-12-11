@@ -1,4 +1,4 @@
-/** Geometry for the Dashboard's charts and calendar. Pure, so it is tested without a browser. */
+/** Geometry for the Dashboard's charts. Pure, so it is tested without a browser. */
 import type { DailyRow } from '#lib/api/dashboard-core.ts';
 
 export type Point = { x: number; y: number };
@@ -21,30 +21,3 @@ export function pathD(points: Point[]): string {
 }
 
 const round = (n: number) => Math.round(n * 100) / 100;
-
-export type CalendarCell = { date: string; day: number; row: DailyRow | null };
-
-const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-
-/** A month as weeks that start on Sunday. `month` is YYYY-MM; blanks are null. */
-export function monthGrid(month: string, daily: DailyRow[]): { label: string; weeks: (CalendarCell | null)[][] } {
-  const [year, mon] = month.split('-').map(Number);
-  const first = new Date(Date.UTC(year, mon - 1, 1));
-  const days = new Date(Date.UTC(year, mon, 0)).getUTCDate();
-  const byDate = new Map(daily.map((r) => [r.date, r]));
-  const cells: (CalendarCell | null)[] = Array(first.getUTCDay()).fill(null);
-  for (let day = 1; day <= days; day++) {
-    const date = `${month}-${String(day).padStart(2, '0')}`;
-    cells.push({ date, day, row: byDate.get(date) ?? null });
-  }
-  while (cells.length % 7) cells.push(null);
-  const weeks: (CalendarCell | null)[][] = [];
-  for (let i = 0; i < cells.length; i += 7) weeks.push(cells.slice(i, i + 7));
-  return { label: `${MONTHS[mon - 1]} ${year}`, weeks };
-}
-
-export function shiftMonth(month: string, delta: number): string {
-  const [year, mon] = month.split('-').map(Number);
-  const d = new Date(Date.UTC(year, mon - 1 + delta, 1));
-  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
-}

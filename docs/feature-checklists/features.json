@@ -930,8 +930,8 @@
       {
        "name": "Daily P&L calendar",
        "desc": "A compact month calendar on the Dashboard: each day colored by gain or loss with a +/- sign, month arrows.",
-       "status": "built",
-       "note": "Built (site; needs backend PR 23). The full Calendar page with weekly totals is a separate planned feature."
+       "status": "removed",
+       "note": "Removed 2026-12-11 (John): replaced by the full Calendar page."
       },
       {
        "name": "Period and market filters",
@@ -970,15 +970,73 @@
        "note": "Built (site)."
       },
       {
-       "name": "Full Calendar page with weekly totals",
+       "name": "Calendar page",
        "desc": "Its own page with an extra Total column: week 1, week 2 and so on, plus room for more calendar features.",
-       "status": "planned",
-       "note": "Agreed with John 2026-12-10."
+       "status": "built",
+       "note": "Moved to the Calendar page checklist."
       }
      ]
     }
    ],
    "source": "No page spec in the repo. Drawn from the landing page preview and promises, docs/database/README.md (Analytics) and design/mockups (Dashboard)."
+  },
+  {
+   "id": "calendar",
+   "name": "Calendar",
+   "route": "/app/calendar",
+   "group": "Planned pages",
+   "proposed": true,
+   "purpose": "Results by day, week, month and year. Closed trades count on the day they closed, same as the Dashboard.",
+   "sections": [
+    {
+     "title": "Calendar",
+     "features": [
+      {
+       "name": "Month calendar",
+       "desc": "Seven day columns, each day shows net P&L and trade count, shaded deeper for bigger results.",
+       "status": "built",
+       "note": "Built (site); needs backend PR 24 (GET /calendar)."
+      },
+      {
+       "name": "Weekly totals",
+       "desc": "A Total column: Week 1, Week 2 and so on with net P&L and trade count, counting only days in the shown month.",
+       "status": "built",
+       "note": "Built (site); needs backend PR 24."
+      },
+      {
+       "name": "Month summary",
+       "desc": "Net P&L, trades, trading days, winning and losing days, best and worst day.",
+       "status": "built",
+       "note": "Built (site); needs backend PR 24."
+      },
+      {
+       "name": "Day details panel",
+       "desc": "Click a day to see the trades that closed that day, with a link to the trade log.",
+       "status": "built",
+       "note": "Built (site); needs backend PR 24 (GET /calendar/day)."
+      },
+      {
+       "name": "Year view",
+       "desc": "Twelve month cards with net P&L, trades and winning/losing days, a year summary, click a month to open it.",
+       "status": "built",
+       "note": "Built (site); needs backend PR 24 (GET /calendar/year)."
+      },
+      {
+       "name": "List and market filters",
+       "desc": "Filter by list and market; kept in the address so the view can be shared.",
+       "status": "built",
+       "note": "Built (site)."
+      },
+      {
+       "name": "Calendar in the app header",
+       "desc": "A Calendar link next to Dashboard.",
+       "status": "built",
+       "note": "Built (site)."
+      }
+     ]
+    }
+   ],
+   "source": "Spec: docs/superpowers/specs/2026-12-11-calendar-design.md (agreed with John 2026-12-11)."
   },
   {
    "id": "analytics",
